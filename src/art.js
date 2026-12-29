@@ -1,8 +1,16 @@
 // All drawing. Everything is vector code, so there are no image files.
 (function (root) {
   const { W, FLOOR_H, FLOORS, SEAM, floorY } = root.World;
-  const REAL = { sky: '#0d2f86', wall: '#1546b8', wall2: '#1b50c9', line: '#c9dcff', dim: '#6f97ee', solid: '#0f3799', hot: '#ffe14a' };
-  const DREAM = { sky: '#24060f', wall: '#3a0b1c', wall2: '#450e22', line: '#ff8b91', dim: '#a33a50', solid: '#2b0713', hot: '#ff6a72' };
+  // Two times of the same dusk: the real one, and its red reflection.
+  const REAL = {
+    sky: [[0, '#f7e3c3'], [0.3, '#f2bfa6'], [0.62, '#c9809a'], [1, '#7d4d80']], sun: '#fff6dc', haze: '#e7a5a0',
+    hills: ['#d4939a', '#a4668a', '#6b3f70'], windows: '#ffe2a6',
+    wall: ['rgba(92,52,104,.62)', 'rgba(238,170,152,.5)'], back: '#7b4c7c', solid: '#2c1838', line: '#4a2b56', rim: '#ffd9b0', glow: ['#fff0c4', '#f6a87c'], hot: '#ffe14a', dim: '#7b4c7c'
+  };
+  const DREAM = {
+    sky: [[0, '#8e2f49'], [1, '#2c0b1f']], sun: '#ff9a8a', haze: '#7a2740', hills: ['#6d2440', '#561b36', '#41142c'], windows: '#ff8b91',
+    wall: ['rgba(60,14,36,.7)', 'rgba(170,52,72,.55)'], back: '#6b2140', solid: '#210714', line: '#4d1530', rim: '#ff8b91', glow: ['#ff9d98', '#b5344c'], hot: '#ff6a72', dim: '#6b2140'
+  };
 
   const LOOKS = [
     { id: 'ada', name: 'Long dark hair', skin: '#8d5a3b', hair: '#1c1420', style: 'long' },
@@ -18,30 +26,92 @@
   const dot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
   const line = (c, ...p) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
 
-  // A person standing at (0,0), about 56 units tall, facing right.
+  function fade(c, x0, y0, x1, y1, a, b) { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+  function seeded(n) { return () => (n = (n * 16807) % 2147483647) / 2147483647; }
+
+  // A rock made of overlapping rounded lobes, lit from above.
+  function crag(c, x, base, w, h, color, light, rnd) {
+    const rows = 7;
+    for (let r = 0; r < rows; r++) {
+      const k = (r + 0.6) / rows, half = w / 2 * Math.sqrt(k), y = base - h * (1 - k) + h * 0.1, n = 2 + r;
+      for (let i = 0; i < n; i++) {
+        const u = n > 1 ? i / (n - 1) * 2 - 1 : 0, lw = w * (0.06 + rnd() * 0.03), lh = h * (0.15 + rnd() * 0.07);
+        c.save(); c.translate(x + u * half * (0.9 + rnd() * 0.12), y + Math.abs(u) * h * 0.09); c.rotate(u * 0.5);
+        c.fillStyle = fade(c, -lw, -lh, lw * 0.6, lh * 0.5, light, color); c.beginPath(); c.moveTo(-lw, lh); c.bezierCurveTo(-lw * 1.15, -lh * 0.5, -lw * 0.5, -lh, 0, -lh); c.bezierCurveTo(lw * 0.5, -lh, lw * 1.15, -lh * 0.5, lw, lh); c.fill(); c.restore();
+      }
+    }
+    c.fillStyle = color; c.beginPath(); c.ellipse(x, base, w * 0.55, h * 0.3, 0, 0, 7); c.fill();
+  }
+
+  // One depth layer of the landscape, w by h pixels. 0 sky, 1 far, 2 middle, 3 near.
+  function vista(c, w, h, p, depth) {
+    const rnd = seeded(77 + depth * 31);
+    if (!depth) {
+      const g = c.createLinearGradient(0, 0, 0, h); for (const [at, col] of p.sky) g.addColorStop(at, col); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      const x = w * 0.64, y = h * 0.2, r = h * 0.55, s = c.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, p.sun); s.addColorStop(0.12, p.sun + 'cc'); s.addColorStop(1, p.sun + '00');
+      c.fillStyle = s; c.fillRect(0, 0, w, h); c.fillStyle = p.sun; dot(c, x, y, h * 0.055); return;
+    }
+    const col = p.hills[depth - 1], light = depth === 1 ? p.haze : p.hills[depth - 2], base = h * 1.02, size = [0, 0.78, 0.55, 0.34][depth] * h;
+    const spots = [[0.5, 0.2, 0.84], [0.08, 0.38, 0.95], [0.2, 0.62, 0.83, 1]][depth - 1];
+    for (const at of spots) crag(c, w * at, base, size * (1 + rnd() * 0.35), size * (0.8 + rnd() * 0.3), col, light, rnd);
+    // Server towers rise between the rocks, with a few lit windows.
+    if (depth > 1) for (let i = 0; i < 9; i++) {
+      const tw = h * (0.028 + rnd() * 0.03) * (depth === 2 ? 1 : 1.2), th = size * (0.45 + rnd() * 0.75), x = w * (0.03 + i * 0.118 + rnd() * 0.04);
+      c.fillStyle = fade(c, 0, base - th, 0, base, light, col); rect(c, x, base - th, tw, th, [tw / 2, tw / 2, 0, 0]); c.fill();
+      c.fillStyle = p.windows; for (let k = 0; k < 9; k++) if (rnd() > 0.45) { c.globalAlpha = 0.35 + rnd() * 0.5; c.fillRect(x + tw * 0.28, base - th + tw * 0.8 + k * h * 0.024, tw * 0.44, h * 0.006); } c.globalAlpha = 1;
+    }
+    // Haze gathers at the foot of every layer: this is what makes it look far away.
+    c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = fade(c, 0, h * 0.5, 0, h, p.haze + '00', p.haze + ['', 'c0', '80', '40'][depth]); c.fillRect(0, h * 0.5, w, h * 0.5); c.restore();
+    if (depth === 2) { c.strokeStyle = p.hills[2]; c.lineWidth = h * 0.003; for (let i = 0; i < 7; i++) { const x = w * (0.3 + rnd() * 0.3), y = h * (0.12 + rnd() * 0.16), b = h * 0.011; c.beginPath(); c.moveTo(x - b, y - b * 0.4); c.quadraticCurveTo(x - b * 0.3, y - b * 0.5, x, y); c.quadraticCurveTo(x + b * 0.3, y - b * 0.5, x + b, y - b * 0.4); c.stroke(); } }
+  }
+
+  // Dark reeds close to the viewer.
+  function reeds(c, w, h, color) {
+    const rnd = seeded(9); c.strokeStyle = c.fillStyle = color; c.lineCap = 'round';
+    for (let g = 0; g < 11; g++) { const x = w * (g + rnd() * 0.7) / 11; for (let i = 0; i < 7; i++) {
+      const a = (rnd() - 0.5) * 1.1, l = h * (0.4 + rnd() * 0.6), x0 = x + (i - 3) * h * 0.06, x1 = x0 + Math.sin(a) * l, y1 = h - Math.cos(a) * l;
+      c.lineWidth = h * 0.022; c.beginPath(); c.moveTo(x0, h); c.quadraticCurveTo(x0, h - l * 0.6, x1, y1); c.stroke();
+      if (i % 3 === 0) { c.save(); c.translate(x1, y1); c.rotate(a); c.beginPath(); c.ellipse(0, 0, h * 0.025, h * 0.085, 0, 0, 7); c.fill(); c.restore(); }
+    } }
+  }
+
+  // A person standing at (0,0), about 60 units tall, facing right.
   function person(c, look, coat, o = {}) {
-    const { t = 0, moving = false, dir = 1, crouch = false } = o;
-    const swing = moving ? Math.sin(t * 13) : 0, bob = moving ? Math.abs(Math.cos(t * 13)) * 1.5 : 0;
-    c.save(); c.scale(dir, crouch ? 0.82 : 1); c.translate(0, -bob); c.lineCap = 'round';
-    c.strokeStyle = '#0a1230'; c.lineWidth = 6;
-    line(c, 0, -22, -swing * 8, -3); line(c, 0, -22, swing * 8, -3);
-    c.lineWidth = 4; line(c, -swing * 8, -2, -swing * 8 + 5, -2); line(c, swing * 8, -2, swing * 8 + 5, -2);
-    c.strokeStyle = coat; c.lineWidth = 5; line(c, -2, -35, swing * 7 - 3, -22);
-    if (look.style === 'long') { c.fillStyle = look.hair; rect(c, -11, -53, 13, 24, 6); c.fill(); }
-    c.fillStyle = coat; rect(c, -8, -40, 16, 21, 5); c.fill();
-    c.fillStyle = '#0003'; rect(c, -8, -40, 6, 21, 4); c.fill();
-    c.fillStyle = '#0a1230'; rect(c, -8, -24, 16, 3); c.fill();
-    c.strokeStyle = coat; line(c, 2, -35, -swing * 7 + 5, -23);
-    c.fillStyle = look.skin; dot(c, -swing * 7 + 6, -21, 2.6); rect(c, -8, -55, 17, 17, 7); c.fill();
-    c.fillStyle = '#0a1230'; dot(c, 5, -47, 1.5);
-    c.fillStyle = look.hair;
-    if (look.style === 'short') { rect(c, -9, -58, 18, 8, [7, 7, 2, 2]); c.fill(); rect(c, -9, -54, 6, 10, 3); c.fill(); }
-    if (look.style === 'long') { rect(c, -10, -58, 19, 8, [8, 8, 2, 2]); c.fill(); rect(c, -11, -54, 7, 20, 3); c.fill(); }
-    if (look.style === 'bun') { rect(c, -9, -58, 18, 7, [7, 7, 2, 2]); c.fill(); rect(c, -9, -54, 5, 9, 3); c.fill(); dot(c, -7, -60, 5); }
-    if (look.style === 'afro') { dot(c, -2, -55, 11); dot(c, -8, -49, 7); c.fillStyle = look.skin; rect(c, -2, -52, 11, 14, 5); c.fill(); c.fillStyle = '#0a1230'; dot(c, 5, -47, 1.5); }
+    const { t = 0, moving = false, dir = 1 } = o, dark = '#24122f';
+    const swing = moving ? Math.sin(t * 12) : 0, bob = moving ? Math.abs(Math.cos(t * 12)) * 1.5 : 0, wind = Math.sin(t * (moving ? 9 : 2)) * (moving ? 3 : 1.5);
+    c.save(); c.scale(dir, 1); c.translate(0, -bob); c.lineCap = c.lineJoin = 'round';
+    c.strokeStyle = dark; c.lineWidth = 4.2;
+    line(c, 0, -26, -swing * 5 - 1, -13, -swing * 10 - 1, -2); line(c, 0, -26, swing * 5 + 1, -13, swing * 10 + 1, -2);
+    c.lineWidth = 3; line(c, -swing * 10 - 1, -1.5, -swing * 10 + 4, -1.5); line(c, swing * 10 + 1, -1.5, swing * 10 + 6, -1.5);
+    c.strokeStyle = coat; c.lineWidth = 3.6; line(c, -1, -40, swing * 5 - 3, -32, swing * 8 - 2, -25);
+    // long coat, darker towards the hem
+    const g = c.createLinearGradient(0, -46, 0, -14); g.addColorStop(0, coat); g.addColorStop(0.5, coat); g.addColorStop(1, dark); c.fillStyle = g;
+    c.beginPath(); c.moveTo(-4, -45); c.quadraticCurveTo(-8, -32, -10 - (moving ? 3 : 0), -15 + wind * 0.4); c.lineTo(6, -16); c.quadraticCurveTo(7, -32, 4, -45); c.closePath(); c.fill();
+    c.fillStyle = '#24122f55'; c.beginPath(); c.moveTo(-4, -45); c.quadraticCurveTo(-8, -32, -10 - (moving ? 3 : 0), -15 + wind * 0.4); c.lineTo(-4, -15); c.quadraticCurveTo(-3, -32, -1, -45); c.closePath(); c.fill();
+    c.strokeStyle = coat; line(c, 1, -40, -swing * 5 + 4, -32, -swing * 8 + 6, -25);
+    c.fillStyle = look.skin; dot(c, -swing * 8 + 7, -24, 2);
+    // head, with the hair styles drawn on a larger grid
+    c.save(); c.translate(0.5, -44); c.scale(0.74, 0.74); c.translate(0, 38);
+    if (look.style === 'long') { c.fillStyle = look.hair; c.beginPath(); c.moveTo(-6, -54); c.quadraticCurveTo(-15, -42, -14 - wind, -24); c.quadraticCurveTo(-5, -27, 0, -38); c.fill(); }
+    c.fillStyle = look.skin; rect(c, -8, -55, 17, 17, 8); c.fill();
+    c.fillStyle = dark; dot(c, 5, -47, 1.5); c.fillStyle = look.hair;
+    if (look.style === 'short') { rect(c, -9, -58, 18, 8, [8, 8, 2, 2]); c.fill(); rect(c, -9, -54, 6, 10, 3); c.fill(); }
+    if (look.style === 'long') { rect(c, -10, -58, 19, 8, [8, 8, 2, 2]); c.fill(); rect(c, -11, -54, 7, 18, 3); c.fill(); }
+    if (look.style === 'bun') { rect(c, -9, -58, 18, 7, [8, 8, 2, 2]); c.fill(); rect(c, -9, -54, 5, 9, 3); c.fill(); dot(c, -8, -60, 5.5); }
+    if (look.style === 'afro') { dot(c, -2, -55, 12); dot(c, -8, -49, 8); c.fillStyle = look.skin; rect(c, -2, -52, 11, 14, 5); c.fill(); c.fillStyle = dark; dot(c, 5, -47, 1.5); }
     if (look.style === 'scarf') { rect(c, -10, -58, 19, 8, [9, 9, 2, 2]); c.fill(); rect(c, -11, -55, 9, 19, 5); c.fill(); rect(c, -9, -41, 17, 6, 3); c.fill(); }
-    if (look.style === 'beard') { rect(c, -3, -44, 12, 7, [1, 1, 5, 5]); c.fill(); }
+    if (look.style === 'beard') { rect(c, -3, -44, 12, 8, [1, 1, 6, 6]); c.fill(); }
     c.restore();
+    // a scarf that trails in the wind
+    c.strokeStyle = coat; c.lineWidth = 3.6; line(c, -4, -43.5, 4, -43.5); c.lineWidth = 3;
+    c.beginPath(); c.moveTo(-4, -43); if (moving) c.quadraticCurveTo(-11, -44 + wind, -21, -39 + wind * 1.6); else c.quadraticCurveTo(-9, -42, -10 - wind, -31); c.stroke();
+    c.restore();
+  }
+
+  // The AI's guess: the same person as a glowing figure.
+  function ghost(c, look, o) {
+    const g = c.createRadialGradient(0, -30, 4, 0, -30, 46); g.addColorStop(0, '#ff5a66aa'); g.addColorStop(1, '#ff5a6600'); c.fillStyle = g; c.fillRect(-46, -76, 92, 92);
+    person(c, { ...look, skin: '#ffd0cc', hair: '#ff3f50' }, '#ff5a66', o);
   }
 
   function drone(c, d, t, stunned) {
@@ -50,63 +120,69 @@
     if (d.dead) { c.rotate(fall * 0.45); c.globalAlpha = 1 - fall * 0.35; }
     else if (stunned) c.rotate(Math.sin(t * 25) * 0.15);
     c.scale(d.dir, 1);
-    c.fillStyle = '#0a1230'; rect(c, -20, -10, 38, 20, 9); c.fill();
-    c.fillStyle = '#e8eefc'; rect(c, -18, -9, 30, 11, 6); c.fill();
-    c.fillStyle = stunned || d.dead ? '#6f97ee' : d.see > 0.3 ? '#ff3344' : '#ff6a72'; dot(c, 12, 0, 6);
+    c.fillStyle = '#24122f'; c.beginPath(); c.ellipse(-1, 0, 20, 10, 0, 0, 7); c.fill();
+    c.fillStyle = '#6b4a78'; c.beginPath(); c.ellipse(-3, -4, 14, 4, 0, 0, 7); c.fill();
+    c.fillStyle = stunned || d.dead ? '#a98fb5' : d.see > 0.3 ? '#ff2338' : '#ff6a72'; dot(c, 12, 0, 6);
     c.fillStyle = '#fff'; dot(c, 14, -2, 2);
-    c.strokeStyle = '#e8eefc'; c.lineWidth = 3; line(c, -12, -11, -12, -17); line(c, 4, -11, 4, -17);
-    const r = d.dead ? 5 : 9 + Math.sin(t * 60) * 3; line(c, -12 - r, -17, -12 + r, -17); line(c, 4 - r, -17, 4 + r, -17);
+    c.strokeStyle = '#24122f'; c.lineWidth = 3; line(c, -12, -9, -12, -17); line(c, 6, -9, 6, -17);
+    const r = d.dead ? 5 : 9 + Math.sin(t * 60) * 3; line(c, -12 - r, -17, -12 + r, -17); line(c, 6 - r, -17, 6 + r, -17);
     c.restore();
   }
 
-  // The building without anything that moves. Drawn once per palette.
-  function building(c, w, p) {
-    c.fillStyle = p.sky; c.fillRect(-400, -40, W + 800, SEAM + 40);
-    c.fillStyle = p.wall; c.fillRect(0, floorY(FLOORS), W, FLOORS * FLOOR_H + 10);
-    // roof units and mast
-    c.strokeStyle = p.dim; c.lineWidth = 2;
-    for (const x of [180, 560, 1080]) { rect(c, x, 8, 90, 14, 3); c.stroke(); line(c, x + 30, 8, x + 30, 22); line(c, x + 60, 8, x + 60, 22); }
-    line(c, 860, 22, 860, 0);
-    for (let f = 0; f < FLOORS; f++) {
+  // Hazy things at the back of a room. theme: 0 plant, 1 offices, 2 cooling, 3 servers.
+  function backdrop(c, theme, x, y, p) {
+    c.fillStyle = p.back; c.strokeStyle = p.back; c.lineWidth = 3;
+    if (theme === 0) { rect(c, x - 17, y - 42, 34, 42, [17, 17, 0, 0]); c.fill(); line(c, x, y - 42, x, y - 84); c.fillStyle = p.windows; c.globalAlpha = 0.5; dot(c, x, y - 24, 4); }
+    if (theme === 1) { rect(c, x - 28, y - 21, 56, 4, 2); c.fill(); c.fillRect(x - 23, y - 18, 4, 18); c.fillRect(x + 19, y - 18, 4, 18); rect(c, x - 13, y - 42, 26, 17, 3); c.fill(); c.fillRect(x - 2, y - 26, 4, 6); c.fillStyle = p.windows; c.globalAlpha = 0.45; rect(c, x - 10, y - 39, 20, 11, 2); c.fill(); }
+    if (theme === 2) { line(c, x, y - 84, x, y - 50); c.beginPath(); c.arc(x, y - 32, 19, 0, 7); c.stroke(); for (let a = 0; a < 5; a++) { c.save(); c.translate(x, y - 32); c.rotate(a * 1.257); c.beginPath(); c.ellipse(0, -9, 4, 9, 0.3, 0, 7); c.fill(); c.restore(); } }
+    if (theme === 3) for (const d of [-22, 2]) { c.globalAlpha = 1; c.fillStyle = p.back; rect(c, x + d, y - 64, 20, 64, [6, 6, 0, 0]); c.fill(); c.fillStyle = p.windows; c.globalAlpha = 0.5; for (let k = 0; k < 6; k++) c.fillRect(x + d + 5, y - 55 + k * 8, 4 + (k * 7 + x) % 8, 2); }
+    c.globalAlpha = 1;
+  }
+
+  // One building, transparent where the landscape shows through. Drawn once per palette.
+  function building(c, w, p, o = {}) {
+    const { width = W, floors = FLOORS } = o;
+    for (let f = 0; f < floors; f++) {
       const y = floorY(f), top = y - FLOOR_H, theme = [0, 1, 2, 3, 1, 2, 3][f];
-      if (f % 2) { c.fillStyle = p.wall2; c.fillRect(0, top, W, FLOOR_H); }
-      c.strokeStyle = p.dim; c.lineWidth = 1.5; c.fillStyle = p.solid;
-      if (theme === 0) for (let x = 75; x < W; x += 150) { rect(c, x - 16, y - 40, 32, 40, 3); c.fill(); c.stroke(); line(c, x - 10, y - 30, x + 10, y - 30); line(c, x - 10, y - 24, x + 10, y - 24); c.beginPath(); c.arc(x, y - 11, 6, 0, 7); c.stroke(); }
-      if (theme === 1) for (let x = 75; x < W; x += 150) { line(c, x - 26, y, x - 26, y - 20, x + 26, y - 20, x + 26, y); rect(c, x - 12, y - 40, 24, 15, 2); c.fill(); c.stroke(); line(c, x, y - 25, x, y - 20); }
-      if (theme === 2) { line(c, 0, top + 14, W, top + 14); line(c, 0, top + 21, W, top + 21); for (let x = 75; x < W; x += 150) { c.beginPath(); c.arc(x, y - 32, 19, 0, 7); c.fill(); c.stroke(); for (let a = 0; a < 3; a++) line(c, x, y - 32, x + 17 * Math.cos(a * 2.1), y - 32 + 17 * Math.sin(a * 2.1)); line(c, x, y - 51, x, top + 21); } }
-      if (theme === 3) for (let x = 75; x < W; x += 150) for (const d of [-20, 2]) { rect(c, x + d, y - 58, 19, 58, 2); c.fill(); c.stroke(); for (let k = 0; k < 6; k++) line(c, x + d + 4, y - 51 + k * 9, x + d + 15, y - 51 + k * 9); }
-      c.fillStyle = p.line; c.fillRect(0, y, W, 4);
+      c.fillStyle = fade(c, 0, top, 0, y, ...p.wall); c.fillRect(0, top, width, FLOOR_H);
+      for (let x = 75; x < width; x += 150) backdrop(c, theme, x, y, p);
+      // cables sag along the ceiling
+      c.strokeStyle = p.line; c.lineWidth = 2; for (let x = -40; x < width; x += 190) { const e = Math.min(width, x + 190), a = Math.max(0, x); c.beginPath(); c.moveTo(a, top + 6); c.quadraticCurveTo((a + e) / 2, top + 20 + (x * 7 + f * 40) % 13, e, top + 6); c.stroke(); }
     }
-    c.fillRect(-2, floorY(FLOORS), 4, FLOORS * FLOOR_H + 4); c.fillRect(W - 2, floorY(FLOORS), 4, FLOORS * FLOOR_H + 4); c.fillRect(-2, floorY(FLOORS) - 2, W + 4, 4);
-    for (const e of w.exits) for (const f of [e.low, e.low + 1]) exit(c, e, f, p);
-    for (const l of w.lockers) {
-      const y = floorY(l.floor); c.fillStyle = p.solid; c.strokeStyle = p.line; c.lineWidth = 2;
-      rect(c, l.x - 17, y - 66, 34, 66, 2); c.fill(); c.stroke(); line(c, l.x, y - 66, l.x, y);
-      for (const k of [0, 5, 10]) { line(c, l.x - 12, y - 56 + k, l.x - 5, y - 56 + k); line(c, l.x + 5, y - 56 + k, l.x + 12, y - 56 + k); }
+    for (const e of w.exits) for (const f of [e.low, e.low + 1]) if (f < floors && e.x < width) exit(c, e, f, p);
+    for (const l of w.lockers) if (l.floor < floors && l.x < width) {
+      const y = floorY(l.floor); c.fillStyle = p.solid; rect(c, l.x - 17, y - 66, 34, 66, [5, 5, 0, 0]); c.fill();
+      c.fillStyle = p.line; c.fillRect(l.x - 1, y - 62, 2, 62); c.fillStyle = p.rim; c.globalAlpha = 0.7; for (const k of [0, 5, 10]) { c.fillRect(l.x - 12, y - 56 + k, 8, 1.6); c.fillRect(l.x + 4, y - 56 + k, 8, 1.6); } c.globalAlpha = 1;
     }
   }
 
+  // Doors are the lights in the room: whatever glows can be used.
   function exit(c, e, f, p) {
-    const y = floorY(f), up = f === e.low, x = e.x;
-    c.fillStyle = p.solid; c.strokeStyle = p.line; c.lineWidth = 2.5;
-    if (e.type === 'stairs') {
-      rect(c, x - 28, y - 70, 56, 70); c.fill(); c.stroke();
-      c.beginPath(); const s = up ? 1 : -1; c.moveTo(x - 24 * s, y - 3);
-      for (let i = 0; i < 6; i++) { c.lineTo(x + (-24 + i * 8) * s, y - 3 - (i + 1) * 9); c.lineTo(x + (-16 + i * 8) * s, y - 3 - (i + 1) * 9); }
-      c.stroke();
-    } else if (e.type === 'lift') {
-      rect(c, x - 25, y - 70, 50, 70, 3); c.fill(); c.stroke(); line(c, x, y - 64, x, y); rect(c, x - 19, y - 64, 38, 64); c.stroke();
-    } else {
-      rect(c, x - 22, y - 44, 44, 38, 5); c.fill(); c.stroke();
-      for (let i = 0; i < 4; i++) line(c, x - 15, y - 36 + i * 8, x + 15, y - 36 + i * 8);
-    }
-    c.fillStyle = p.hot; c.beginPath();
+    const y = floorY(f), up = f === e.low, x = e.x, vent = e.type === 'vent', hw = vent ? 23 : 27, h = vent ? 46 : 70, y0 = vent ? y - 6 : y;
+    const pool = c.createRadialGradient(x, y, 2, x, y, 62); pool.addColorStop(0, p.glow[0] + '99'); pool.addColorStop(1, p.glow[0] + '00');
+    c.save(); c.beginPath(); c.rect(x - 70, y - 74, 140, 74); c.clip(); c.fillStyle = pool; c.fillRect(x - 70, y - 74, 140, 74); c.restore();
+    c.fillStyle = p.solid; rect(c, x - hw, y0 - h, hw * 2, h, e.type === 'lift' ? 3 : [14, 14, 0, 0]); c.fill();
+    c.fillStyle = fade(c, 0, y0 - h, 0, y0, ...p.glow); rect(c, x - hw + 5, y0 - h + 5, hw * 2 - 10, h - (vent ? 10 : 5), e.type === 'lift' ? 1 : [10, 10, 0, 0]); c.fill();
+    c.fillStyle = p.solid;
+    if (e.type === 'stairs') { const s = up ? 1 : -1; c.beginPath(); c.moveTo(x - 22 * s, y); for (let i = 0; i < 6; i++) { c.lineTo(x + (-22 + i * 7.3) * s, y - (i + 1) * 8); c.lineTo(x + (-14.7 + i * 7.3) * s, y - (i + 1) * 8); } c.lineTo(x + 22 * s, y); c.fill(); }
+    if (e.type === 'lift') { c.fillRect(x - 1.5, y - 65, 3, 65); c.fillRect(x - 22, y - 50, 44, 2); }
+    if (vent) for (let i = 0; i < 4; i++) c.fillRect(x - 18, y0 - h + 11 + i * 8, 36, 3.5);
+    c.fillStyle = p.hot; c.strokeStyle = p.solid; c.lineWidth = 2; c.beginPath();
     const ay = y - 80; if (up) { c.moveTo(x - 7, ay + 5); c.lineTo(x + 7, ay + 5); c.lineTo(x, ay - 5); } else { c.moveTo(x - 7, ay - 5); c.lineTo(x + 7, ay - 5); c.lineTo(x, ay + 5); }
-    c.fill();
+    c.closePath(); c.stroke(); c.fill();
+  }
+
+  // Floors, walls and roof: always visible, also around floors not yet explored.
+  function frame(c, p, o = {}) {
+    const { width = W, floors = FLOORS } = o, top = floorY(floors);
+    for (let f = 0; f <= floors; f++) { const y = floorY(f); c.fillStyle = p.solid; c.fillRect(-8, y, width + 16, f ? 8 : 10); c.fillStyle = p.rim; c.globalAlpha = 0.75; c.fillRect(-8, y, width + 16, 1.6); c.globalAlpha = 1; }
+    c.fillStyle = p.solid; c.fillRect(-8, top, 8, SEAM - top); c.fillRect(width, top, 8, SEAM - top);
+    for (const x of [130, 520, 1080]) if (x + 110 < width) { rect(c, x, top - 16, 80, 16, [8, 8, 0, 0]); c.fill(); rect(c, x + 88, top - 9, 26, 9, [4, 4, 0, 0]); c.fill(); }
+    c.fillRect(width * 0.57, top - 28, 2.5, 28);
   }
 
   function station(c, s, p, active, t) {
-    const y = floorY(s.floor), x = s.x, hot = active ? p.hot : s.done ? p.dim : p.line;
+    const y = floorY(s.floor), x = s.x, hot = active ? p.hot : s.done ? p.dim : p.rim;
     c.fillStyle = p.solid; c.strokeStyle = hot; c.lineWidth = 3;
     if (s.id === 'core') {
       rect(c, x - 34, y - 76, 68, 76, 6); c.fill(); c.stroke();
@@ -129,5 +205,5 @@
     }
   }
 
-  root.Art = { REAL, DREAM, LOOKS, COATS, person, drone, building, station, rect, dot, line };
+  root.Art = { REAL, DREAM, LOOKS, COATS, person, ghost, vista, reeds, frame, fade, drone, building, station, rect, dot, line };
 })(globalThis);

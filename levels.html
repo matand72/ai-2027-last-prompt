@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <title>AI 2027: Last Prompt levels</title>
-<meta name="claude:search" content="Level design for the first eleven levels of AI 2027: Last Prompt, a 2D stealth game where a human breaks into an AI data center. Each level has an animated scene, blue building above and the AI's red prediction below, with its goal, the trick that fools the AI, what is new and a bonus. Also known as a level plan or game design document.">
+<meta name="claude:search" content="Level design for the first eleven levels of AI 2027: Last Prompt, a 2D stealth game where a human breaks into an AI data center. Each level has an animated scene, a building at dusk above and the AI's prediction as a red reflection below, with its goal, the trick that fools the AI, what is new and a bonus. Also known as a level plan or game design document.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:64px}
-body{margin:0;background:#0d2f86;color:#fff;color-scheme:dark;font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#3b2149;color:#fff;color-scheme:dark;font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 header,nav,article{padding-inline:max(16px,calc(50vw - 620px))}
 header{padding-block:28px 14px}
 h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
 h1{font-size:clamp(36px,5vw,50px)}
 header p{max-width:66ch;margin:8px 0 0}
-nav{display:flex;gap:4px;overflow-x:auto;background:#0a2469;position:sticky;top:0;z-index:1}
+nav{display:flex;gap:4px;overflow-x:auto;background:#2c1838;position:sticky;top:0;z-index:1}
 nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:48px;padding:0 10px}
 nav a:hover{color:#ffe14a}
 a:focus-visible{outline:3px solid #ffe14a;outline-offset:-3px}
 article{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center;padding-block:clamp(24px,3.4vw,44px)}
-article:nth-child(even){background:#1546b8}
-article.late{background:#3a0b1c}article.late:nth-child(even){background:#54122a}
+article:nth-child(even){background:#5a3465}
+article.late{background:#2c0b1f}article.late:nth-child(even){background:#4a1530}
 canvas{display:block;width:100%;aspect-ratio:700/300;border-radius:8px}
 h2{font-size:36px}
 h3{font-size:24px;line-height:1.15;color:#ffe14a;margin:8px 0 12px}
@@ -31,7 +31,7 @@ article p{margin:0 0 10px}
 </head>
 <body>
 <header><h1>The first eleven levels</h1>
-<p>Each level teaches one way to fool the AI, and the AI gets smarter each time. Blue is the real building. Red is what the AI believes. Levels 1 to 7 are in the game; the rest are a design, and the percentages in the scenes are examples. The red strip mirrors the floor you are on.</p></header>
+<p>Each level teaches one way to fool the AI, and the AI gets smarter each time. Above the water is the real building. The red reflection is what the AI believes. Levels 1 to 7 are in the game; the rest are a design, and the percentages in the scenes are examples. The reflection shows the floor you are on.</p></header>
 <nav id="nav" aria-label="Levels"></nav>
 <main id="list"></main>
 <script src="src/world.js"></script>
@@ -91,10 +91,10 @@ document.getElementById('nav').innerHTML=L.map((l,i)=>`<a href="#level-${i+1}">$
 document.getElementById('list').innerHTML=L.map((l,i)=>`<article id="level-${i+1}"${l.late?' class="late"':''}><canvas role="img" aria-label="Scene from level ${i+1}: ${esc(l.how).replace(/"/g,'')}"></canvas><div><h2>${i+1}. ${esc(l.n)}</h2><h3>${esc(l.goal)}</h3><p>${esc(l.how)}</p><p><b>New:</b> ${esc(l.add)}</p><p><b>Bonus:</b> ${esc(l.bonus)}</p></div></article>`).join('');
 
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,VW=700,H=194;
-const people={look:LOOKS[0],friend:LOOKS[5],red:{...LOOKS[0],skin:'#ffb0b4',hair:'#ff3f50'}};
-function base(l,p,s){const c=document.createElement('canvas');c.width=VW*s;c.height=H*s;const x=c.getContext('2d');x.scale(s,s);x.translate(-l.x,H-10-floorY(l.b));
- Art.building(x,{exits:l.ex.map(([type,ex,low])=>({type,x:ex,low})),lockers:(l.lk||[]).map(([lx,floor])=>({x:lx,floor}))},p);return c}
-function walk(c,[a,b,f],t,look,coat,alpha=1){const k=calm?1:Math.min(1,t/2.6),x=a+(b-a)*k;c.save();c.globalAlpha=alpha;c.translate(x,floorY(f));Art.person(c,look,coat,{t,moving:k<1,dir:Math.sign(b-a)||1});c.restore()}
+const people={look:LOOKS[0],friend:LOOKS[5],red:null};
+function base(l,p,s){const c=document.createElement('canvas');c.width=VW*s;c.height=H*s;const x=c.getContext('2d');for(let d=0;d<4;d++)Art.vista(x,c.width,c.height*(p===REAL?1:.6),p,d);x.scale(s,s);x.translate(-l.x,H-10-floorY(l.b));
+ Art.building(x,{exits:l.ex.map(([type,ex,low])=>({type,x:ex,low})),lockers:(l.lk||[]).map(([lx,floor])=>({x:lx,floor}))},p);Art.frame(x,p);return c}
+function walk(c,[a,b,f],t,look,coat,alpha=1){const k=calm?1:Math.min(1,t/2.6),x=a+(b-a)*k;c.save();c.globalAlpha=alpha;c.translate(x,floorY(f));const o={t,moving:k<1,dir:Math.sign(b-a)||1};look?Art.person(c,look,coat,o):Art.ghost(c,LOOKS[0],o);c.restore()}
 function draw(cv,l,time){
  const w=cv.clientWidth,d=Math.min(2,devicePixelRatio||1),s=w*d/VW;if(!w)return;
  if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(w*d*300/700);cv.b=[base(l,REAL,s),base(l,DREAM,s)]}
@@ -103,11 +103,11 @@ function draw(cv,l,time){
  // the real half
  const real=()=>{
   for(const [id,x,floor,on] of l.st||[])Art.station(c,{id,x,floor},REAL,on,calm?0:time);
-  if(l.dark){c.fillStyle='#050d2be0';c.fillRect(0,floorY(l.b)-200,VW,212)}
+  if(l.dark){c.fillStyle='#12061dd0';c.fillRect(0,floorY(l.b)-200,VW,212)}
   if(t>2.6)for(const [x,f] of l.seal||[]){const y=floorY(f);c.globalAlpha=.45;c.fillStyle='#ff6a72';c.fillRect(x-30,y-72,60,72);c.globalAlpha=1;c.strokeStyle='#ff6a72';c.lineWidth=5;Art.line(c,x-28,y-68,x+28,y-4);Art.line(c,x+28,y-68,x-28,y-4)}
   for(const [x,floor,dir] of l.drones||[]){const y=floorY(floor);c.globalAlpha=l.dark?.75:.25;c.fillStyle='#ffe14a';c.beginPath();c.moveTo(x+12*dir,y-40);c.lineTo(x+130*dir,y-72);c.lineTo(x+130*dir,y);c.fill();c.globalAlpha=1;Art.drone(c,{x,floor,dir,see:0},calm?0:time,false)}
   if(l.hide){const y=floorY(l.hide[1]);c.fillStyle='#fff';Art.dot(c,l.hide[0]-5,y-46,3);Art.dot(c,l.hide[0]+5,y-46,3)}
-  if(l.card){const y=floorY(l.card[1])-34;c.fillStyle='#ffe14a';Art.rect(c,l.card[0]-46,y,26,17,3);c.fill();c.fillStyle='#0d2f86';c.fillRect(l.card[0]-42,y+4,8,8)}
+  if(l.card){const y=floorY(l.card[1])-34;c.fillStyle='#ffe14a';Art.rect(c,l.card[0]-46,y,26,17,3);c.fill();c.fillStyle='#3b2149';c.fillRect(l.card[0]-42,y+4,8,8)}
   if(l.other)walk(c,l.other,t,people.friend,'#ffe14a');
   if(l.rings){c.strokeStyle='#ffe14a';c.lineWidth=4;c.beginPath();c.arc(l.rings[0],floorY(l.rings[1])-40,44,0,7);c.stroke()}
  };
@@ -121,7 +121,7 @@ function draw(cv,l,time){
  c.setTransform(1,0,0,1,0,0);const px=Math.max(15*s,13*d);c.font=`600 ${px}px Barlow,sans-serif`;c.textAlign='center';c.textBaseline='middle';
  for(const [text,x,f,half,dy] of l.tags){const tw=c.measureText(text).width+px,yy=floorY(f)+ty,X=Math.max(tw/2+4,Math.min(cv.width-tw/2-4,(x-l.x)*s)),Y=half?h-(yy+(dy||-84))*s:Math.max(px,(yy+(dy||-84))*s);
   c.fillStyle=half!==(l.swap?0:1)?'#ffe14a':'#ff6a72';Art.rect(c,X-tw/2,Y-px*.75,tw,px*1.5,5*s);c.fill();c.fillStyle='#1c0408';c.fillText(text,X,Y)}
- if(l.score){const r=11*s;[...l.score.padEnd(8,'.')].forEach((k,i)=>{const X=(VW/2-126+i*36)*s,Y=26*s;c.beginPath();c.arc(X,Y,r,0,7);c.fillStyle=k==='x'?'#ffe14a':k==='o'?'#ff6a72':'#0d2f86';c.fill();c.strokeStyle='#fff';c.lineWidth=2*s;c.stroke()})}
+ if(l.score){const r=11*s;[...l.score.padEnd(8,'.')].forEach((k,i)=>{const X=(VW/2-126+i*36)*s,Y=26*s;c.beginPath();c.arc(X,Y,r,0,7);c.fillStyle=k==='x'?'#ffe14a':k==='o'?'#ff6a72':'#3b2149';c.fill();c.strokeStyle='#fff';c.lineWidth=2*s;c.stroke()})}
  c.fillStyle='#fff';c.fillRect(0,H*s-1.5*d,cv.width,3*d);
 }
 const cvs=[...document.querySelectorAll('canvas')],seen=new Set();

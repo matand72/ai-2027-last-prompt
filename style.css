@@ -1,4 +1,4 @@
-:root{--blue:#1546b8;--deep:#0d2f86;--red:#3a0b1c;--coral:#ff6a72;--sun:#ffe14a;--ink:#fff}
+:root{--blue:#6a3f74;--deep:#3b2149;--red:#2c0b1f;--coral:#ff6a72;--sun:#ffe14a;--ink:#fff}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -25,19 +25,19 @@ button:focus-visible,.pick input:focus-visible+*{outline:3px solid var(--sun);ou
 
 #stage{position:relative;flex:1;min-height:0;overflow:hidden}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);margin:0;padding:8px 16px;border-radius:6px;background:#fff;color:#0d2f86;font-weight:600;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:88%}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);margin:0;padding:8px 16px;border-radius:6px;background:#fff;color:#3b2149;font-weight:600;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:88%}
 #toast.on{opacity:1}
 #toast.bad{background:var(--coral);color:#2a0410}
 
-.panel{position:absolute;background:#0d2f86f5;padding:24px;overflow-y:auto}
-#menu{left:0;top:0;bottom:0;width:min(470px,100%)}
+.panel{position:absolute;background:#3b2149f2;padding:24px;overflow-y:auto}
+#menu{padding-bottom:0;left:0;top:0;bottom:0;width:min(470px,100%)}
 .mid{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 32px));max-height:calc(100% - 24px);border-radius:10px}
 fieldset{border:0;padding:0;margin:0 0 14px}
 legend{font-weight:600;padding:0;margin-bottom:6px}
 label.pick{position:relative;display:block;cursor:pointer}
 label.pick input{position:absolute;opacity:0;inset:0}
 .looks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.looks canvas{display:block;width:100%;aspect-ratio:4/5;background:var(--blue);border-radius:6px}
+.looks canvas{display:block;width:100%;aspect-ratio:4/5;background:linear-gradient(#f2bfa6,#8a5681);border-radius:6px}
 .coats{display:flex;gap:8px}
 .coats span{display:block;width:44px;height:30px;border-radius:6px}
 .levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -47,8 +47,9 @@ label.pick input{position:absolute;opacity:0;inset:0}
 input:checked+*{box-shadow:0 0 0 3px var(--sun)}
 .levels span{padding:8px}
 input:disabled+span{opacity:.55;cursor:default}
-#start{position:sticky;bottom:0;width:100%;box-shadow:0 0 0 8px #0d2f86}
-.keys,#memory{font-size:14px;margin:12px 0 0}
+#start{position:sticky;bottom:0;width:100%;box-shadow:0 0 0 8px #3b2149}
+.keys,#memory{font-size:14px;margin:14px 0 0}
+#menu .keys:last-child{padding-bottom:20px}
 #memory button{min-height:44px;margin-left:8px;font-size:14px}
 #dList{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
 #dList i{display:block;height:6px;border-radius:3px;background:var(--coral);margin-top:3px}
@@ -66,14 +67,14 @@ input:disabled+span{opacity:.55;cursor:default}
   .stats{gap:7px;font-size:13px}.stats button{padding:0 7px;font-size:14px}
 }
 @media(max-width:620px){#pad button{font-size:14px}.stats{grid-column:1/-1;justify-content:space-between}#hud{grid-template-columns:minmax(0,1fr)}.si{flex-wrap:nowrap}
-#menu{top:auto;max-height:78%;padding:18px 16px}h1{font-size:36px}}
+#menu{top:auto;max-height:78%;padding:18px 16px 0}h1{font-size:36px}}
 
-#console{background:#050d2b;box-shadow:0 0 0 2px #6f97ee}
+#console{background:#1d0f28;box-shadow:0 0 0 2px #c98aa0}
 #cFrame{font:600 20px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--sun)}
 #cLeads{margin:0 0 14px;padding-left:20px}
 #cLeads li{margin-bottom:6px}
 #console label{display:block;font-weight:600;margin-bottom:6px}
-#cText{width:100%;min-height:48px;padding:0 12px;border:2px solid #6f97ee;border-radius:6px;background:#0d2f86;color:#fff;font:600 17px/1 ui-monospace,Menlo,Consolas,monospace}
+#cText{width:100%;min-height:48px;padding:0 12px;border:2px solid #c98aa0;border-radius:6px;background:#3b2149;color:#fff;font:600 17px/1 ui-monospace,Menlo,Consolas,monospace}
 #cText:focus{outline:3px solid var(--sun);outline-offset:1px}
 #cReply{min-height:24px;margin:10px 0;color:#ffb0b4}
 .row{display:flex;flex-wrap:wrap;gap:8px}

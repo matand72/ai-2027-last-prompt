@@ -471,7 +471,7 @@
       l.append(i, node); return l;
     };
     const faces = LOOKS.map(() => { const c = document.createElement('canvas'); c.width = 160; c.height = 200; return c; });
-    const paint = () => faces.forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, 160, 200); x.save(); x.translate(80, 255); x.scale(3.6, 3.6); Art.person(x, LOOKS[i], pick.coat); x.restore(); });
+    const paint = () => faces.forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, 160, 200); x.save(); x.translate(80, 268); x.scale(4, 4); Art.person(x, LOOKS[i], pick.coat); x.restore(); });
     $('looks').append(...LOOKS.map((l, i) => radio('look', l.id, l.name, faces[i])));
     $('coats').append(...COATS.map((c, i) => { const s = document.createElement('span'); s.style.background = c; return radio('coat', c, ['Yellow', 'White', 'Orange', 'Mint', 'Violet'][i], s, paint); }));
     $('roles').append(...ROLES.map(r => { const s = document.createElement('span'), b = document.createElement('b'); b.textContent = r.name; s.append(b, r.text); return radio('role', r.id, `${r.name}: ${r.text}`, s); }));
@@ -493,11 +493,22 @@
     view.s = l && l.width ? Math.max(all, Math.min(view.h / (World.FLOOR_H + 190 + STRIP), view.w / (l.width + 20))) : all;
     view.width = l && l.width || W; view.top = SEAM + STRIP - view.h / view.s;
   }
-  function makeLayer(p) {
-    const c = document.createElement('canvas'); c.width = Math.ceil((W + 20) * view.s); c.height = Math.ceil(SEAM * view.s);
-    const x = c.getContext('2d'); x.scale(view.s, view.s); x.translate(10, 0); Art.building(x, g.world, p);
-    return c;
+  const shape = () => ({ width: view.width, floors: mode === 'menu' || !g.level ? FLOORS : g.level.floors || 1 });
+  const sheet = (w, h, paint) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); paint(c.getContext('2d'), c.width, c.height); return c; };
+  function makeLayers() {
+    fit();
+    const S = view.s, room = p => sheet((W + 20) * S, SEAM * S, x => { x.scale(S, S); x.translate(10, 0); Art.building(x, g.world, p, shape()); });
+    layers = [room(REAL), room(DREAM)];
+    // The landscape only depends on the window size, so it is kept between levels.
+    const h = (SEAM - view.top) * S, key = view.w + 'x' + Math.round(h);
+    if (scenery?.key !== key) scenery = {
+      key, far: [0, 1, 2, 3].map(d => sheet(d ? view.w * 1.25 : view.w, h, (x, a, b) => Art.vista(x, a, b, REAL, d))),
+      reeds: sheet(view.w * 1.5, STRIP * 0.75 * S, (x, a, b) => Art.reeds(x, a, b, '#17050f')),
+      mist: sheet(view.w * 1.5, 60 * d2(), (x, a, b) => { for (let i = 0; i < 46; i++) { const cx = a * ((i * 0.618) % 1), cy = b * (0.35 + ((i * 0.37) % 1) * 0.5), r = b * (0.5 + ((i * 0.71) % 1) * 0.6), m = x.createRadialGradient(cx, cy, 0, cx, cy, r); m.addColorStop(0, '#f6d3c455'); m.addColorStop(1, '#f6d3c400'); x.fillStyle = m; x.fillRect(cx - r, cy - r, r * 2, r * 2); } })
+    };
   }
+  let scenery = null, drift = 0;
+  const d2 = () => view.d || 1;
   // Text keeps a readable size on small screens.
   function label(text, x, y, color, size = 14, bg) {
     const px = Math.max(size, 12.5 * view.d / view.s); ctx.font = `600 ${px}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -509,27 +520,39 @@
 
   function draw(t) {
     if (!view.w || !g) return;
-    if (!layers) { fit(); layers = [makeLayer(REAL), makeLayer(DREAM)]; }
+    if (!layers) makeLayers();
     const span = view.w / view.s, side = mode === 'menu' && innerWidth > 620 ? 470 * view.d / view.s : 0, room = span - side;
     const want = room >= view.width + 20 ? (view.width - room) / 2 : clamp((mode === 'menu' ? 330 : g.p.x) - room / 2, -10, view.width + 10 - room);
     view.cam = want - side;
     const top = view.top, seam = (SEAM - view.top) * view.s, c = ctx, S = view.s, now = calm ? 0 : t, me = spot(), goal = target();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = REAL.sky; c.fillRect(0, 0, view.w, seam); c.fillStyle = DREAM.sky; c.fillRect(0, seam, view.w, view.h);
-    const ox = -view.cam * S + (g.shake ? Math.sin(t * 70) * 6 * g.shake * S : 0);
-    c.drawImage(layers[0], ox - 10 * S, -top * S);
-    // The mirror shows only the floor the player is on, and slides along as they climb.
-    const flip = (SEAM + 10 + me.y - top) * S, clip = () => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, seam, view.w, view.h); c.clip(); };
-    clip(); c.setTransform(1, 0, 0, -1, 0, flip); c.drawImage(layers[1], ox - 10 * S, 0); c.restore();
-    if (view.width < W) {
-      const x = ox + view.width * S; c.setTransform(1, 0, 0, 1, 0, 0);
-      c.fillStyle = REAL.sky; c.fillRect(x, 0, view.w, seam); c.fillStyle = DREAM.sky; c.fillRect(x, seam, view.w, view.h);
-      c.fillStyle = REAL.line; c.fillRect(x - 2 * S, 0, 4 * S, seam); c.fillStyle = DREAM.line; c.fillRect(x - 2 * S, seam, 4 * S, view.h);
+    const ox = -view.cam * S + (g.shake ? Math.sin(t * 70) * 6 * g.shake * S : 0), form = shape();
+    // Landscape: far layers move less than near ones, which gives the depth.
+    const aimAt = clamp((g.p.x / view.width - 0.5) * 2, -1, 1); drift += (aimAt - drift) * 0.04; if (calm) drift = 0;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(scenery.far[0], 0, 0);
+    for (let d = 1; d < 4; d++) c.drawImage(scenery.far[d], -view.w * 0.125 * (1 + drift * [0, 0.2, 0.5, 1][d]), 0);
+    if (g.dark) { c.fillStyle = '#1a0c2ab8'; c.fillRect(0, 0, view.w, seam); }
+    // Explored floors show their rooms. The others are filled with mist.
+    for (let f = 0; f < form.floors; f++) {
+      const y0 = floorY(f + 1), y1 = floorY(f), age = mode === 'menu' ? 9 : g.known[f], hole = age === undefined ? 0 : calm ? W * 2 : age * 1500, full = hole > W * 1.1;
+      const slice = () => { const sy = Math.max(0, y0 * S), sh = (y1 - y0) * S; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(layers[0], 0, sy, layers[0].width, sh, ox - 10 * S, sy - top * S, layers[0].width, sh); };
+      if (full) { slice(); continue; }
+      c.save(); c.setTransform(S, 0, 0, S, ox, -top * S); c.beginPath(); c.rect(0, y0, form.width, y1 - y0); c.clip();
+      c.fillStyle = f % 2 ? '#6d446fd9' : '#643c69d9'; c.fillRect(0, y0, form.width, y1 - y0);
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(scenery.mist, -view.w * (0.25 + 0.2 * Math.sin(now * 0.05 + f * 1.7)), (y0 - top + 8) * S, view.w * 1.5, (y1 - y0) * S);
+      if (hole) { c.setTransform(S, 0, 0, S, ox, -top * S); c.beginPath(); c.ellipse(g.p.x, (y0 + y1) / 2, hole, Math.max(60, hole), 0, 0, 7); c.clip(); c.setTransform(1, 0, 0, 1, 0, 0); for (let d = 0; d < 4; d++) c.drawImage(scenery.far[d], d ? -view.w * 0.125 * (1 + drift * [0, 0.2, 0.5, 1][d]) : 0, 0); slice(); }
+      c.restore();
     }
+    c.setTransform(S, 0, 0, S, ox, -top * S); Art.frame(c, REAL, form);
+    // The mirror is still water: it reflects only the floor the player is on.
+    const flip = (SEAM + 10 + me.y - top) * S, clip = () => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, seam, view.w, view.h); c.clip(); };
+    clip(); c.fillStyle = Art.fade(c, 0, seam, 0, view.h, DREAM.sky[0][1], DREAM.sky[1][1]); c.fillRect(0, seam, view.w, view.h);
+    c.setTransform(1, 0, 0, -1, 0, flip); c.drawImage(layers[1], ox - 10 * S, 0); c.setTransform(S, 0, 0, -S, ox, flip); Art.frame(c, DREAM, form); c.restore();
+    const visible = f => mode === 'menu' || g.known[f] !== undefined;
 
     // --- real half
     c.setTransform(S, 0, 0, S, ox, -top * S);
     if (g.dark) {
-      const y0 = floorY(1) + 4, y1 = floorY(0); c.fillStyle = '#040a24'; c.globalAlpha = 0.8; c.beginPath(); c.rect(2, y0, W - 4, y1 - y0);
+      const y0 = floorY(1) + 4, y1 = floorY(0); c.fillStyle = '#12061d'; c.globalAlpha = 0.8; c.beginPath(); c.rect(2, y0, W - 4, y1 - y0);
       if (!g.p.hidden) c.roundRect(me.x - 75, y0, 150, y1 - y0, 40);
       c.fill('evenodd'); c.globalAlpha = 1;
     }
@@ -540,10 +563,10 @@
       c.globalAlpha = pulse; c.strokeStyle = '#ff6a72'; c.lineWidth = 5; Art.rect(c, to - 33, y - 75, 66, 75, 4); c.stroke();
       c.globalAlpha = 0.9; c.lineWidth = 4; c.setLineDash([10, 8]); c.lineDashOffset = -now * 30 * Math.sign(to - h.x); Art.line(c, h.x, y - 5, to, y - 5); c.setLineDash([]);
       c.save(); c.translate(h.x, y); c.globalAlpha = 0.7;
-      Art.person(c, { ...g.look, skin: '#ffb0b4', hair: '#ff3f50' }, '#ff6a72', { t, moving: !calm && mode === 'play' && !g.hold, dir: Math.sign(to - h.x) || 1 }); c.restore();
+      Art.ghost(c, g.look, { t, moving: !calm && mode === 'play' && !g.hold, dir: Math.sign(to - h.x) || 1 }); c.restore();
     }
     c.globalAlpha = 1;
-    for (const s of g.world.stations) Art.station(c, s, REAL, g.words ? !s.done : s === goal, now);
+    for (const s of g.world.stations) if (visible(s.floor)) Art.station(c, s, REAL, g.words ? !s.done : s === goal, now);
     for (const h of g.ghosts) if (h.sealed) {
       const x = g.options[h.i].x, y = floorY(g.p.floor); c.fillStyle = '#ff6a72'; Art.rect(c, x - 30, y - 72, 60, 72, 3); c.globalAlpha = 0.45; c.fill(); c.globalAlpha = 1;
       c.strokeStyle = '#ff6a72'; c.lineWidth = 5; Art.line(c, x - 28, y - 68, x + 28, y - 4); Art.line(c, x + 28, y - 68, x - 28, y - 4);
@@ -553,46 +576,43 @@
     if (g.level && g.level.rounds) { const x = g.options[g.real].x, y = floorY(0); c.strokeStyle = '#ffe14a'; c.lineWidth = 6; Art.rect(c, x - 34, y - 76, 68, 76, 4); c.stroke(); }
     const range = 150 * (g.role.sight || 1);
     for (const d of g.drones) {
-      if (!knocked(d) && !d.dead) { const y = floorY(d.floor); c.fillStyle = d.see > 0 ? '#ff3344' : '#ffe14a'; c.globalAlpha = 0.2 + d.see * 0.35; c.beginPath(); c.moveTo(d.x + 12 * d.dir, y - 40); c.lineTo(d.x + range * d.dir, y - 74); c.lineTo(d.x + range * d.dir, y); c.closePath(); c.fill(); c.globalAlpha = 1; }
+      if (!visible(d.floor)) continue;
+      if (!knocked(d) && !d.dead) { const y = floorY(d.floor); c.fillStyle = Art.fade(c, d.x, 0, d.x + range * d.dir, 0, d.see > 0 ? '#ff3344' : '#fff1b0', d.see > 0 ? '#ff334433' : '#fff1b022'); c.globalAlpha = 0.6 + d.see * 0.3; c.beginPath(); c.moveTo(d.x + 12 * d.dir, y - 40); c.lineTo(d.x + range * d.dir, y - 74); c.lineTo(d.x + range * d.dir, y); c.closePath(); c.fill(); c.globalAlpha = 1; }
       Art.drone(c, d, now, knocked(d));
-      if (d.see > 0) { c.fillStyle = '#0a1230'; c.fillRect(d.x - 20, floorY(d.floor) - 74, 40, 6); c.fillStyle = '#ff3344'; c.fillRect(d.x - 20, floorY(d.floor) - 74, 40 * d.see, 6); }
-    }
-    if (mode !== 'menu') for (let f = 0; f < FLOORS; f++) {
-      const age = g.known[f], hole = age === undefined ? 0 : calm ? W * 2 : age * 1500; if (hole > W * 1.1) continue;
-      const y0 = floorY(f + 1) + 4, y1 = floorY(f); c.save(); c.beginPath(); c.rect(2, y0, view.width - 4, y1 - y0);
-      if (hole) { c.save(); c.clip(); c.beginPath(); c.rect(0, y0, W, y1 - y0); c.ellipse(g.p.x, (y0 + y1) / 2, hole, Math.max(60, hole), 0, 0, 7); }
-      c.fillStyle = f % 2 ? '#0b2873' : '#0a2469'; c.fill('evenodd'); if (hole) c.restore(); c.restore();
-      c.fillStyle = REAL.line; c.fillRect(0, y1 - 1, view.width, 5);
+      if (d.see > 0) { c.fillStyle = '#24122f'; c.fillRect(d.x - 20, floorY(d.floor) - 74, 40, 6); c.fillStyle = '#ff3344'; c.fillRect(d.x - 20, floorY(d.floor) - 74, 40 * d.see, 6); }
     }
     // In level 5 the player and the cleaner wear each other's jackets.
     const mine = g.disguise ? '#8fa3c8' : pick.coat, friend = LOOKS.find(l => l.id === (g.look.id === 'ben' ? 'kai' : 'ben'));
     if (g.npc) { c.save(); c.translate(g.npc.x, floorY(0)); Art.person(c, friend, g.disguise ? pick.coat : '#8fa3c8', { t, moving: !!g.disguise && g.npc.wait <= 0 && !calm && mode === 'play', dir: g.npc.dir }); c.restore();
-      if (g.doubt) { c.fillStyle = '#0a1230'; c.fillRect(me.x - 30, me.y - 72, 60, 8); c.fillStyle = '#ff3344'; c.fillRect(me.x - 30, me.y - 72, 60 * g.doubt, 8); } }
+      if (g.doubt) { c.fillStyle = '#24122f'; c.fillRect(me.x - 30, me.y - 72, 60, 8); c.fillStyle = '#ff3344'; c.fillRect(me.x - 30, me.y - 72, 60 * g.doubt, 8); } }
     if (g.wave) { c.strokeStyle = '#fff'; c.lineWidth = 5; c.globalAlpha = 1 - g.wave.t / 0.6; c.beginPath(); c.ellipse(g.wave.x, g.wave.y, 40 + g.wave.t * 1500, 34, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
     if (!g.p.hidden) {
       c.save(); c.translate(me.x, me.y); c.globalAlpha = g.p.climb ? 0.5 : g.p.safe && !calm && Math.sin(t * 20) > 0 ? 0.65 : 1;
       Art.person(c, g.look, mine, { t, moving: g.p.moving && !calm, dir: g.p.dir }); c.restore();
     } else { c.fillStyle = '#fff'; Art.dot(c, me.x - 4, me.y - 44, 2.5); Art.dot(c, me.x + 5, me.y - 44, 2.5); }
-    if (g.work) { c.fillStyle = '#0a1230'; c.fillRect(me.x - 30, me.y - 72, 60, 8); c.fillStyle = '#ffe14a'; c.fillRect(me.x - 30, me.y - 72, 60 * Math.min(1, g.work), 8); }
+    if (g.work) { c.fillStyle = '#24122f'; c.fillRect(me.x - 30, me.y - 72, 60, 8); c.fillStyle = '#ffe14a'; c.fillRect(me.x - 30, me.y - 72, 60 * Math.min(1, g.work), 8); }
 
     // --- the AI's half
     clip(); c.setTransform(S, 0, 0, -S, ox, flip);
     for (const s of g.world.stations) Art.station(c, s, DREAM, g.words ? !s.done : s === goal, now);
     const y = floorY(g.p.floor);
-    if (g.disguise) { c.save(); c.translate(g.npc.x, floorY(0)); Art.person(c, { ...g.look, skin: '#ffb0b4', hair: '#ff3f50' }, '#ff6a72', { t, moving: g.npc.wait <= 0 && !calm && mode === 'play', dir: g.npc.dir }); c.restore(); }
+    if (g.disguise) { c.save(); c.translate(g.npc.x, floorY(0)); Art.ghost(c, g.look, { t, moving: g.npc.wait <= 0 && !calm && mode === 'play', dir: g.npc.dir }); c.restore(); }
     if (!g.p.climb) for (const h of g.ghosts) {
       const to = g.options[h.i].x, conf = g.probs[h.i];
       c.strokeStyle = '#ff6a72'; c.lineWidth = 4; c.setLineDash([10, 8]); c.lineDashOffset = -now * 30 * Math.sign(to - h.x); Art.line(c, h.from ?? g.from, y - 6, to, y - 6); c.setLineDash([]);
       c.save(); c.translate(h.x, y); c.globalAlpha = clamp(0.5 + conf, 0.5, 1);
-      Art.person(c, { ...g.look, skin: '#ffb0b4', hair: '#ff3f50' }, '#ff6a72', { t, moving: !h.sealed && !calm && mode === 'play', dir: Math.sign(to - h.x) || 1 }); c.restore();
+      Art.ghost(c, g.look, { t, moving: !h.sealed && !calm && mode === 'play', dir: Math.sign(to - h.x) || 1 }); c.restore();
     }
 
     c.restore();
+    clip(); const sh = view.h - seam;
+    for (let i = 0; i < 16; i++) { const y = seam + sh * (0.06 + i / 17), w = view.w * (0.05 + ((i * 0.37) % 1) * 0.12), x = view.w * ((i * 0.618 + now * 0.004 * (i % 2 ? 1 : -1)) % 1 + 1) % view.w; c.fillStyle = '#ffd9c8'; c.globalAlpha = 0.1 + 0.1 * Math.sin(now * 1.3 + i * 2); c.fillRect(x - w / 2, y, w, 1.5 * view.d); }
+    c.globalAlpha = 1; c.drawImage(scenery.reeds, -view.w * 0.25 * (1 + drift), view.h - scenery.reeds.height); c.restore();
 
     // --- text, upright in both halves
     c.setTransform(S, 0, 0, S, ox, -top * S);
     const secret = g.level && g.level.choices;
-    if ((!g.p.climb || secret) && !g.disguise) g.options.forEach((o, i) => { const top = secret ? g.p.climb && g.probs[i] === g.sure : g.dark ? g.probs[i] === g.sure : g.ghosts.some(h => h.i === i); label(secret && !g.p.climb ? '?' : Math.round(g.probs[i] * 100) + '%', o.x, SEAM + 92, top ? '#2a0410' : '#ffd5d7', 15, top ? '#ff6a72' : '#5c1a2d'); });
+    if ((!g.p.climb || secret) && !g.disguise) g.options.forEach((o, i) => { const top = secret ? g.p.climb && g.probs[i] === g.sure : g.dark ? g.probs[i] === g.sure : g.ghosts.some(h => h.i === i); label(secret && !g.p.climb ? '?' : Math.round(g.probs[i] * 100) + '%', o.x, SEAM + 92, top ? '#2a0410' : '#ffd5d7', 15, top ? '#ff6a72' : '#54162f'); });
     const left = view.cam + side, right = view.cam + span;
     if (mode !== 'menu') {
       const fy = floorY(g.p.floor), coral = '#ff6a72', dark = '#2a0410', edge = 78 / S * view.d;
@@ -607,13 +627,13 @@
         call('It will lock this door', ex, 2, dark, coral); call('The AI’s guess about you', h.x, 1, dark, coral); call('You', me.x, 0, '#1a1500', '#ffe14a');
       }
       if (g.hold) label(matchMedia('(pointer:coarse)').matches ? 'Press ◀ or ▶ to begin' : 'Press an arrow key to begin', (left + right) / 2, top + 70 / S * view.d, '#1a1500', 18, '#ffe14a');
-      label('AI’s guess', right - 46 / S * view.d, SEAM + 92, '#ffd5d7', 13, '#24060f'); label('The real building', left + 74 / S * view.d, top + 14 / S * view.d, '#fff', 13, '#0d2f86');
+      label('AI’s guess', right - 46 / S * view.d, SEAM + 92, '#ffd5d7', 13, '#2c0b1f'); label('The real building', left + 74 / S * view.d, top + 14 / S * view.d, '#fff', 13, '#4a2856');
       if (g.npc && !(g.npc.x < left || g.npc.x > right)) label(g.disguise ? 'It thinks this is you' : 'Cleaner', g.npc.x, floorY(0) - (g.disguise ? 118 : 84), g.disguise ? dark : '#1a1500', 14, g.disguise ? coral : '#ffe14a');
       if (g.level && g.level.id === 1 && !g.p.climb) g.options.forEach((o, i) => { if (g.ghosts[0].i !== i && Math.abs(o.x - g.p.x) > 30 && o.x > left && o.x < right) label('Open', o.x, floorY(0) - 92, '#1a1500', 15, '#ffe14a'); });
-      if (g.score) for (let i = 0; i < g.level.choices; i++) { const r = 13, gap = 38, x = (left + right) / 2 + (i - (g.level.choices - 1) / 2) * gap; c.beginPath(); c.arc(x, top + 130, r, 0, 7); c.fillStyle = i >= g.score.length ? '#0d2f86' : g.score[i] ? coral : '#ffe14a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
+      if (g.score) for (let i = 0; i < g.level.choices; i++) { const r = 13, gap = 38, x = (left + right) / 2 + (i - (g.level.choices - 1) / 2) * gap; c.beginPath(); c.arc(x, top + 130, r, 0, 7); c.fillStyle = i >= g.score.length ? '#4a2856' : g.score[i] ? coral : '#ffe14a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
       // Dark floors: say which one holds the target, but not where on it.
       if (!g.level || g.level.floors) for (let f = 1; f < (g.level ? g.level.floors : FLOORS); f++) if (g.known[f] === undefined) {
-        const here = (g.words ? g.world.stations.some(s => s.floor === f && !s.done) : goal && goal.floor === f) && !(g.npc && !g.disguise); label(here ? `Floor ${f}: ${(g.words ? 'Screen' : goal.name).toLowerCase()} is here` : `Floor ${f}`, (left + right) / 2, floorY(f) - 64, here ? '#1a1500' : '#8fb0ff', 15, here ? '#ffe14a' : undefined);
+        const here = (g.words ? g.world.stations.some(s => s.floor === f && !s.done) : goal && goal.floor === f) && !(g.npc && !g.disguise); label(here ? `Floor ${f}: ${(g.words ? 'Screen' : goal.name).toLowerCase()} is here` : `Floor ${f}`, (left + right) / 2, floorY(f) - 64, here ? '#1a1500' : '#fff', 15, here ? '#ffe14a' : undefined);
       }
       const c1 = !g.p.climb && !g.hold && context(); let hint = '';
       if (g.p.hidden) hint = 'E: step out';
@@ -624,7 +644,7 @@
       const aim = g.card ? { floor: 0, x: 28, name: 'Way out' } : g.npc && !g.disguise ? { floor: 0, x: g.npc.x, name: 'Cleaner' } : goal || (g.level && g.level.id === 1 && g.options.every((o, i) => i === g.ghosts[0].i || o.x > right) && { floor: 0, x: 600, name: 'Open door' }) || (g.level && g.level.rounds && { floor: 0, x: g.options[g.real].x, name: 'Open exit' });
       if (aim && g.known[aim.floor] !== undefined && (aim.x < left || aim.x > right)) label(aim.x < left ? '◀ ' + aim.name : aim.name + ' ▶', aim.x < left ? left + 60 / S * view.d : right - 60 / S * view.d, floorY(aim.floor) - (goal ? 40 : 100), '#1a1500', 14, '#ffe14a');
     }
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, seam - 1.5 * view.d, view.w, 3 * view.d);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#ffe3cf'; c.fillRect(0, seam - view.d, view.w, 2 * view.d);
   }
 
   function hud() {
