@@ -102,3 +102,11 @@ test('level 7: the prompt is accepted however it is typed, and near misses are c
     for (const k of w) assert.ok(!k.lead.toLowerCase().includes(k.word), k.word);
   }
 });
+
+test('every level has a time of day that exists', () => {
+  globalThis.World = World; require('../src/art.js');
+  const shape = Object.keys(globalThis.Art.TIMES.dusk).sort();
+  for (const [name, t] of Object.entries(globalThis.Art.TIMES)) for (const k of shape) assert.ok(t[k], name + ' ' + k);
+  assert.equal(new Set(LEVELS.map(l => l.time)).size, LEVELS.length);
+  for (const l of LEVELS) assert.ok(globalThis.Art.TIMES[l.time], l.name);
+});

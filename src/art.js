@@ -1,12 +1,40 @@
 // All drawing. Everything is vector code, so there are no image files.
 (function (root) {
   const { W, FLOOR_H, FLOORS, SEAM, floorY } = root.World;
-  // Two times of the same dusk: the real one, and its red reflection.
-  const REAL = {
-    sky: [[0, '#f7e3c3'], [0.3, '#f2bfa6'], [0.62, '#c9809a'], [1, '#7d4d80']], sun: '#fff6dc', haze: '#e7a5a0',
-    hills: ['#d4939a', '#a4668a', '#6b3f70'], windows: '#ffe2a6',
-    wall: ['rgba(92,52,104,.62)', 'rgba(238,170,152,.5)'], back: '#7b4c7c', solid: '#2c1838', line: '#4a2b56', rim: '#ffd9b0', glow: ['#fff0c4', '#f6a87c'], hot: '#ffe14a', dim: '#7b4c7c'
+  // The real world changes with the time of day. sunAt: position in the sky, 0 to 1.
+  // wall: top and bottom of a room, always lighter at the floor so dark figures stand out.
+  // mist: two tints for floors not yet explored. ui: panel and button colours.
+  const TIMES = {
+    dawn: {
+      sky: [[0, '#b9cfe6'], [0.35, '#e6d3dc'], [0.62, '#f6c3b4'], [1, '#a78bb0']], sun: '#fff3e0', sunAt: [0.24, 0.42], haze: '#edc3c0',
+      hills: ['#cda9bd', '#9c86ae', '#645a8c'], windows: '#fff0c4', wall: ['rgba(78,72,122,.6)', 'rgba(246,206,196,.55)'], back: '#746a9c', solid: '#231f40', line: '#443c68', rim: '#ffe6d6', glow: ['#fff4d2', '#f7b08e'], mist: ['#6f699b', '#66608f'], ui: ['#5c5688', '#2f2b52']
+    },
+    morning: {
+      sky: [[0, '#8fd0d6'], [0.45, '#cfe8d8'], [0.75, '#f7e7c0'], [1, '#8db4a8']], sun: '#fffbe6', sunAt: [0.36, 0.24], haze: '#cfe3c8',
+      hills: ['#9cc7b8', '#6aa39c', '#3d7078'], windows: '#fff6cf', wall: ['rgba(40,88,98,.6)', 'rgba(226,236,204,.55)'], back: '#4f8788', solid: '#12303a', line: '#2b5660', rim: '#f4ffe0', glow: ['#fff6cc', '#f5b878'], mist: ['#5a8f92', '#528588'], ui: ['#33707a', '#163e48']
+    },
+    noon: {
+      sky: [[0, '#5fb2dc'], [0.45, '#a9dcec'], [0.8, '#f3eccb'], [1, '#c3b98f']], sun: '#ffffff', sunAt: [0.52, 0.13], haze: '#e6e2c4',
+      hills: ['#b5cfc0', '#87aa9a', '#58807c'], windows: '#ffffff', wall: ['rgba(48,84,112,.55)', 'rgba(244,234,200,.6)'], back: '#64899a', solid: '#1b2f42', line: '#3c5a70', rim: '#fffbe0', glow: ['#fff8d6', '#f3bd74'], mist: ['#6b92a4', '#628899'], ui: ['#3a6886', '#1a3a55']
+    },
+    golden: {
+      sky: [[0, '#f0b45c'], [0.35, '#f8d083'], [0.65, '#f09a5c'], [1, '#96493f']], sun: '#fff7d0', sunAt: [0.7, 0.34], haze: '#f3b878',
+      hills: ['#df9a62', '#b56a4c', '#7a3f3c'], windows: '#fff0a8', wall: ['rgba(112,54,40,.6)', 'rgba(255,202,130,.55)'], back: '#96543f', solid: '#35161a', line: '#5f2c2a', rim: '#ffe7a8', glow: ['#fff6c0', '#ffb55e'], mist: ['#a1624c', '#955845'], ui: ['#85453a', '#45201f']
+    },
+    dusk: {
+      sky: [[0, '#f7e3c3'], [0.3, '#f2bfa6'], [0.62, '#c9809a'], [1, '#7d4d80']], sun: '#fff6dc', sunAt: [0.64, 0.2], haze: '#e7a5a0',
+      hills: ['#d4939a', '#a4668a', '#6b3f70'], windows: '#ffe2a6', wall: ['rgba(92,52,104,.62)', 'rgba(238,170,152,.5)'], back: '#7b4c7c', solid: '#2c1838', line: '#4a2b56', rim: '#ffd9b0', glow: ['#fff0c4', '#f6a87c'], mist: ['#6d446f', '#643c69'], ui: ['#6a3f74', '#3b2149']
+    },
+    twilight: {
+      sky: [[0, '#2f2f6e'], [0.4, '#6a4f9a'], [0.72, '#c4709c'], [1, '#5a3a78']], sun: '#ffc9b8', sunAt: [0.78, 0.7], stars: 60, haze: '#9a639c',
+      hills: ['#7d5296', '#573f80', '#352c62'], windows: '#ffd98a', lit: 1.4, wall: ['rgba(46,38,92,.65)', 'rgba(176,116,170,.55)'], back: '#594688', solid: '#17122f', line: '#352c5c', rim: '#e8b8e0', glow: ['#ffeab0', '#f0906e'], mist: ['#4d3f7c', '#463973'], ui: ['#4f417f', '#261f4c']
+    },
+    night: {
+      sky: [[0, '#0b1233'], [0.5, '#1c2a5c'], [0.85, '#3c4a86'], [1, '#27305f']], sun: '#eaf0ff', sunAt: [0.72, 0.22], moon: true, stars: 150, haze: '#3d4c8a',
+      hills: ['#2c3a72', '#202c5c', '#141c42'], windows: '#ffd36e', lit: 2, wall: ['rgba(18,26,66,.6)', 'rgba(98,116,186,.55)'], back: '#3b4a88', solid: '#090d24', line: '#28336a', rim: '#aebcf4', glow: ['#ffe9a4', '#f2a052'], mist: ['#2f3c74', '#29356a'], ui: ['#34427e', '#121a40']
+    }
   };
+  for (const k in TIMES) Object.assign(TIMES[k], { hot: '#ffe14a', dim: TIMES[k].back });
   const DREAM = {
     sky: [[0, '#8e2f49'], [1, '#2c0b1f']], sun: '#ff9a8a', haze: '#7a2740', hills: ['#6d2440', '#561b36', '#41142c'], windows: '#ff8b91',
     wall: ['rgba(60,14,36,.7)', 'rgba(170,52,72,.55)'], back: '#6b2140', solid: '#210714', line: '#4d1530', rim: '#ff8b91', glow: ['#ff9d98', '#b5344c'], hot: '#ff6a72', dim: '#6b2140'
@@ -48,8 +76,11 @@
     const rnd = seeded(77 + depth * 31);
     if (!depth) {
       const g = c.createLinearGradient(0, 0, 0, h); for (const [at, col] of p.sky) g.addColorStop(at, col); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      const x = w * 0.64, y = h * 0.2, r = h * 0.55, s = c.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, p.sun); s.addColorStop(0.12, p.sun + 'cc'); s.addColorStop(1, p.sun + '00');
-      c.fillStyle = s; c.fillRect(0, 0, w, h); c.fillStyle = p.sun; dot(c, x, y, h * 0.055); return;
+      const x = w * (p.sunAt || [0.64])[0], y = h * (p.sunAt || [0, 0.2])[1], r = h * (p.moon ? 0.4 : 0.55), s = c.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, p.sun + (p.moon ? '66' : 'ff')); s.addColorStop(0.12, p.sun + (p.moon ? '44' : 'cc')); s.addColorStop(1, p.sun + '00');
+      c.fillStyle = p.sun; for (let i = 0; i < (p.stars || 0); i++) { const sy = rnd() ** 1.5 * h * 0.7; c.globalAlpha = (0.3 + rnd() * 0.7) * (1 - sy / h); dot(c, rnd() * w, sy, h * (0.0012 + rnd() * 0.0018)); } c.globalAlpha = 1;
+      c.fillStyle = s; c.fillRect(0, 0, w, h); c.fillStyle = p.sun; const m = h * 0.055;
+      if (p.moon) { c.beginPath(); c.arc(x, y, m, 0.6, 3.9, false); c.quadraticCurveTo(x + m * 0.1, y + m * 0.25, x + m * Math.cos(0.6), y + m * Math.sin(0.6)); c.fill(); } else dot(c, x, y, m);
+      return;
     }
     const col = p.hills[depth - 1], light = depth === 1 ? p.haze : p.hills[depth - 2], base = h * 1.02, size = [0, 0.78, 0.55, 0.34][depth] * h;
     const spots = [[0.5, 0.2, 0.84], [0.08, 0.38, 0.95], [0.2, 0.62, 0.83, 1]][depth - 1];
@@ -58,11 +89,11 @@
     if (depth > 1) for (let i = 0; i < 9; i++) {
       const tw = h * (0.028 + rnd() * 0.03) * (depth === 2 ? 1 : 1.2), th = size * (0.45 + rnd() * 0.75), x = w * (0.03 + i * 0.118 + rnd() * 0.04);
       c.fillStyle = fade(c, 0, base - th, 0, base, light, col); rect(c, x, base - th, tw, th, [tw / 2, tw / 2, 0, 0]); c.fill();
-      c.fillStyle = p.windows; for (let k = 0; k < 9; k++) if (rnd() > 0.45) { c.globalAlpha = 0.35 + rnd() * 0.5; c.fillRect(x + tw * 0.28, base - th + tw * 0.8 + k * h * 0.024, tw * 0.44, h * 0.006); } c.globalAlpha = 1;
+      c.fillStyle = p.windows; for (let k = 0; k < 9; k++) if (rnd() > 0.45) { c.globalAlpha = Math.min(1, (0.35 + rnd() * 0.5) * (p.lit || 1)); c.fillRect(x + tw * 0.28, base - th + tw * 0.8 + k * h * 0.024, tw * 0.44, h * 0.006); } c.globalAlpha = 1;
     }
     // Haze gathers at the foot of every layer: this is what makes it look far away.
     c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = fade(c, 0, h * 0.5, 0, h, p.haze + '00', p.haze + ['', 'c0', '80', '40'][depth]); c.fillRect(0, h * 0.5, w, h * 0.5); c.restore();
-    if (depth === 2) { c.strokeStyle = p.hills[2]; c.lineWidth = h * 0.003; for (let i = 0; i < 7; i++) { const x = w * (0.3 + rnd() * 0.3), y = h * (0.12 + rnd() * 0.16), b = h * 0.011; c.beginPath(); c.moveTo(x - b, y - b * 0.4); c.quadraticCurveTo(x - b * 0.3, y - b * 0.5, x, y); c.quadraticCurveTo(x + b * 0.3, y - b * 0.5, x + b, y - b * 0.4); c.stroke(); } }
+    if (depth === 2 && !p.moon) { c.strokeStyle = p.hills[2]; c.lineWidth = h * 0.003; for (let i = 0; i < 7; i++) { const x = w * (0.3 + rnd() * 0.3), y = h * (0.12 + rnd() * 0.16), b = h * 0.011; c.beginPath(); c.moveTo(x - b, y - b * 0.4); c.quadraticCurveTo(x - b * 0.3, y - b * 0.5, x, y); c.quadraticCurveTo(x + b * 0.3, y - b * 0.5, x + b, y - b * 0.4); c.stroke(); } }
   }
 
   // Dark reeds close to the viewer.
@@ -205,5 +236,5 @@
     }
   }
 
-  root.Art = { REAL, DREAM, LOOKS, COATS, person, ghost, vista, reeds, frame, fade, drone, building, station, rect, dot, line };
+  root.Art = { TIMES, DREAM, LOOKS, COATS, person, ghost, vista, reeds, frame, fade, drone, building, station, rect, dot, line };
 })(globalThis);

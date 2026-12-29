@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>AI 2027: Last Prompt</title>
-<meta name="claude:search" content="A 2D browser stealth game. Choose an avatar and break into an AI company's data center to stop its training run. The screen shows a cutaway building against layered hills at dusk and, below it, a red reflection in water with the AI's prediction of where you will go next on your floor. A heist, stealth, human versus AI game.">
+<meta name="claude:search" content="A 2D browser stealth game. Choose an avatar and break into an AI company's data center to stop its training run. The screen shows a cutaway building against layered hills, from dawn to night, and, below it, a red reflection in water with the AI's prediction of where you will go next on your floor. A heist, stealth, human versus AI game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -13,7 +13,7 @@
   <header id="hud" hidden>
     <div class="si for-si"><label for="siBar">Superintelligence</label><progress id="siBar" max="100" value="20"></progress><b id="siNum">20%</b></div>
     <p id="goal" aria-live="polite"></p>
-    <div class="stats"><span class="for-drones">Lives <b id="lives">3</b></span><span class="for-bluff">Bluffs <b id="bluffs">3</b></span><span class="for-emp">EMP <b id="emps">1</b></span>
+    <div class="stats"><span class="for-drones">Lives <b id="lives">3</b></span><span class="for-bluff">Bluffs <kbd>Q</kbd> <b id="bluffs">3</b></span><span class="for-emp">EMP <kbd>F</kbd> <b id="emps">1</b></span>
       <button id="mute" type="button">Mute</button><button id="pause" type="button">Pause</button></div>
   </header>
   <main id="stage">
@@ -27,7 +27,7 @@
       <fieldset><legend>Jacket</legend><div id="coats" class="coats"></div></fieldset>
       <fieldset><legend>Your role</legend><div id="roles" class="roles"></div></fieldset>
       <button id="start" class="go" type="button">Break in</button>
-      <p class="keys">Move with the arrow keys or WASD. E or space to act, Q to bluff, F for the EMP, P to pause. Press E behind a drone to destroy it.</p>
+      <p class="keys">Move with the arrow keys or WASD. E or space to act, Q to bluff (the ghost runs the way you face), F for the EMP, P to pause. Press E behind a drone to destroy it.</p>
       <p id="memory"></p>
       <p class="keys">Inspired by the debate around the AI 2027 scenario. Not affiliated with its authors.</p>
     </section>
@@ -46,7 +46,7 @@
   </main>
   <nav id="pad" aria-label="Touch controls" hidden>
     <button data-k="left" type="button" aria-label="Left">◀</button><button data-k="right" type="button" aria-label="Right">▶</button>
-    <button class="for-bluff" data-k="bluff" type="button">Bluff</button><button class="for-emp" data-k="emp" type="button">EMP</button><button class="for-act" data-k="act" type="button">Act</button>
+    <button class="for-bluff" id="padBluff" data-k="bluff" type="button">Bluff</button><button class="for-emp" data-k="emp" type="button">EMP</button><button class="for-act" data-k="act" type="button">Act</button>
     <button data-k="down" type="button" aria-label="Down">▼</button><button data-k="up" type="button" aria-label="Up">▲</button>
   </nav>
 </div>

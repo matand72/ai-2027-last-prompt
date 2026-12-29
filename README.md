@@ -2,7 +2,7 @@
 
 A 2D browser stealth game: humans against an AI on its way to superintelligence.
 
-Choose an avatar, break into the data center, shut down three systems and reach the core. The building stands against a landscape at dusk. The red reflection in the water below mirrors the floor you are on and shows what the AI expects: a ghost of you, walking to the exit it thinks you will take. The ghost also walks beside you in the building. Floors stay dark until you first reach them. If the ghost gets there first, that exit is sealed.
+Choose an avatar, break into the data center, shut down three systems and reach the core. The building stands against a landscape whose light changes from dawn in level 1 to night in level 7. The red reflection in the water below mirrors the floor you are on and shows what the AI expects: a ghost of you, walking to the exit it thinks you will take. The ghost also walks beside you in the building. Floors stay dark until you first reach them. If the ghost gets there first, that exit is sealed.
 
 The title nods to [AI 2027](https://ai-2027.com), a scenario about AI overtaking humans. This game is fiction and is not affiliated with its authors.
 
