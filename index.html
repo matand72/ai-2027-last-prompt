@@ -11,9 +11,9 @@
 <body>
 <div id="app">
   <header id="hud" hidden>
-    <div class="si"><label for="siBar">Superintelligence</label><progress id="siBar" max="100" value="20"></progress><b id="siNum">20%</b></div>
+    <div class="si for-si"><label for="siBar">Superintelligence</label><progress id="siBar" max="100" value="20"></progress><b id="siNum">20%</b></div>
     <p id="goal" aria-live="polite"></p>
-    <div class="stats"><span>Lives <b id="lives">3</b></span><span>Bluffs <b id="bluffs">3</b></span><span>EMP <b id="emps">1</b></span>
+    <div class="stats"><span class="for-drones">Lives <b id="lives">3</b></span><span class="for-bluff">Bluffs <b id="bluffs">3</b></span><span class="for-emp">EMP <b id="emps">1</b></span>
       <button id="mute" type="button">Mute</button><button id="pause" type="button">Pause</button></div>
   </header>
   <main id="stage">
@@ -36,7 +36,7 @@
   </main>
   <nav id="pad" aria-label="Touch controls" hidden>
     <button data-k="left" type="button" aria-label="Left">◀</button><button data-k="right" type="button" aria-label="Right">▶</button>
-    <button data-k="bluff" type="button">Bluff</button><button data-k="emp" type="button">EMP</button><button data-k="act" type="button">Act</button>
+    <button class="for-bluff" data-k="bluff" type="button">Bluff</button><button class="for-emp" data-k="emp" type="button">EMP</button><button class="for-act" data-k="act" type="button">Act</button>
     <button data-k="down" type="button" aria-label="Down">▼</button><button data-k="up" type="button" aria-label="Up">▲</button>
   </nav>
 </div>

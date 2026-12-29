@@ -65,3 +65,28 @@ test('level 2: any exit can become a habit in a fair number of rounds', () => {
     assert.ok(at[l.sure] >= 2 && at[l.sure] <= 5 && at[l.verySure] <= 7);
   }
 });
+
+test('nothing on a level floor stands in the same place', () => {
+  for (const l of LEVELS) for (let f = 0; f < (l.floors || 1); f++) {
+    if (!l.lockers) continue;
+    const xs = [...l.exits.map(e => e[1]), ...l.lockers.filter(k => k[0] === f).map(k => k[1])];
+    if (l.power && f === 0) xs.push(l.power);
+    if (l.card && f === 1) xs.push(l.card);
+    assert.equal(new Set(xs).size, xs.length, l.name);
+  }
+});
+
+test('level 6: random play has a fair chance, habits do not', () => {
+  const l = LEVELS[5], wins = pick => {
+    let won = 0; const N = 1500;
+    for (let n = 0; n < N; n++) {
+      const m = new Model(), o = l.exits.map(([type, x]) => ({ type, x, dir: 1, toward: true })); let hits = 0;
+      for (let r = 0; r < l.choices; r++) { const p = m.predict(o, l.start, World.W), c = pick(r); if (p[c] === Math.max(...p)) hits++; m.learn(o, c, l.start, World.W); }
+      if (hits <= l.allowed) won++;
+    }
+    return won / N;
+  };
+  const random = wins(() => Math.floor(Math.random() * 3)), same = wins(() => 1), cycle = wins(r => r % 3);
+  console.log(JSON.stringify({ random, same, cycle }));
+  assert.ok(random > 0.3 && random < 0.7); assert.equal(same, 0);
+});

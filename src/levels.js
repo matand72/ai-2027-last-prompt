@@ -1,13 +1,16 @@
-// Levels 1 to 3. All take place on the ground floor. In these levels the AI
+// Levels 1 to 6. All use the ground floor; level 5 also uses the floor above.
+// lockers and stations are [floor, x]. In these levels the AI
 // starts fresh, so each one plays the same for everybody.
 // exits: [type, x]. start: where the player stands at the start of each round.
 (function (root) {
   const LEVELS = [
     {
-      id: 1, name: 'First impression', goal: 'Leave the lobby through an exit it did not expect.',
-      how: 'The red ghost is the AI’s guess about you. It walks to the exit it thinks you will take and seals it. Watch where it goes, then use another one.',
-      bonus: 'leave without a drone seeing you', start: 40, exits: [['stairs', 300], ['lift', 750], ['vent', 1200]],
-      win: 'It bet on the wrong door. You are in.'
+      id: 1, name: 'First impression', goal: 'Get out through a yellow door.',
+      how: 'The red ghost is the AI guessing where you will go. It locks the door it walks to. The other doors stay open.',
+      controls: ['Walk: left and right arrows', 'Use a door: stand in front of it and press the up arrow'],
+      touch: ['Walk: ◀ and ▶', 'Use a door: stand in front of it and press ▲'],
+      start: 40, exits: [['stairs', 300], ['lift', 600], ['vent', 750]], lockers: [], drones: 0, width: 900, calm: true,
+      win: 'The AI locked the door it expected, and you used another one. That is how you beat it.'
     },
     {
       id: 2, name: 'Creature of habit', goal: 'Teach it a habit, then break it.',
@@ -20,6 +23,26 @@
       how: 'Only the yellow exit is open, and the AI knows it. Turn away from it and bluff: the ghost goes the way you face. Then run for the yellow exit before it realises.',
       bonus: 'finish with a bluff left over', start: 750, exits: [['lift', 150], ['vent', 450], ['stairs', 1350]],
       rounds: 3, bluffs: 4, realise: 1.2, win: 'Three doors guarded, all of them the wrong ones.'
+    },
+    {
+      id: 4, name: 'Lights out', goal: 'Vanish until its best guess drops below 40%.',
+      how: 'Cut the power, then hide in the lockers. The longer it cannot see you, the weaker its guess gets. Drones check a locker after a few seconds, so move on before they reach you. Then leave by any exit.',
+      bonus: 'never use the same locker twice', start: 40, exits: [['stairs', 300], ['lift', 750], ['vent', 1200]],
+      power: 150, lockers: [[0, 450], [0, 600], [0, 900], [0, 1050], [0, 1350]], drones: 2,
+      lostAt: 0.4, vanish: 14, check: 5.5, win: 'As far as it knows, you could be anywhere.'
+    },
+    {
+      id: 5, name: 'Body double', goal: 'Steal the keycard while it follows someone else.',
+      how: 'The cleaner is on your side. Swap jackets and the AI follows the cleaner instead. Keep your distance after that, or it notices there are two of you. Cleaners are not allowed upstairs, so the drone there will still stop you. Bring the keycard back to the front door.',
+      bonus: 'get out within 50 seconds, before the cleaner’s shift ends', start: 40, exits: [['vent', 300], ['lift', 750], ['stairs', 1200]],
+      floors: 2, card: 1050, cleaner: 540, shift: 50, lockers: [[0, 900], [1, 600], [1, 900]], drones: 2,
+      win: 'It was sure it had you the whole time.'
+    },
+    {
+      id: 6, name: 'Coin toss', goal: 'Make eight route choices. Let it guess no more than two.',
+      how: 'No ghost this time: the AI writes down its guess in secret and shows it once you have chosen. It learns from every choice. Pause to read what it believes about you.',
+      bonus: 'let it guess only one, or none', start: 750, exits: [['stairs', 450], ['lift', 1050], ['vent', 1350]],
+      choices: 8, allowed: 2, lockers: [], drones: 0, win: 'It had no idea what you would do next.'
     }
   ];
   if (typeof module !== 'undefined') module.exports = { LEVELS }; else root.Levels = LEVELS;

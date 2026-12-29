@@ -31,7 +31,7 @@ article p{margin:0 0 10px}
 </head>
 <body>
 <header><h1>The first ten levels</h1>
-<p>Each level teaches one way to fool the AI, and the AI gets smarter each time. Blue is the real building. Red is what the AI believes. Levels 1 to 3 are in the game; the rest are a design, and the percentages in the scenes are examples. The red strip mirrors the floor you are on.</p></header>
+<p>Each level teaches one way to fool the AI, and the AI gets smarter each time. Blue is the real building. Red is what the AI believes. Levels 1 to 6 are in the game; the rest are a design, and the percentages in the scenes are examples. The red strip mirrors the floor you are on.</p></header>
 <nav id="nav" aria-label="Levels"></nav>
 <main id="list"></main>
 <script src="src/world.js"></script>
@@ -41,9 +41,9 @@ article p{margin:0 0 10px}
 const {floorY,FLOOR_H}=World,{REAL,DREAM,LOOKS}=Art;
 // me / ghost: [from x, to x, floor]. tags: [text, x, floor, half]
 const L=[
-{n:'First impression',goal:'Leave the lobby through an exit it did not expect.',
- how:'The ghost walks to the exit the AI thinks you will take. Watch it go, then use another one.',
- add:'The ghost, sealed doors and three kinds of exit.',bonus:'Leave without a drone seeing you.',
+{n:'First impression',goal:'Get out through a door it did not expect.',
+ how:'The ghost walks to the door the AI thinks you will take, and locks it. Use another one.',
+ add:'The ghost, locked doors and three kinds of exit. No drones and no hurry.',bonus:'None. This one is for learning.',
  b:0,x:0,ex:[['stairs',150,0],['lift',300,0],['vent',600,0]],me:[40,600,0],ghost:[[40,150,0]],seal:[[150,0]],tags:[['64%',150,0,1],['21%',300,0,1],['15%',600,0,1]]},
 {n:'Creature of habit',goal:'Teach it a habit, then break it.',
  how:'Use the same exit again and again until the AI is at least 70% sure of you. It then sends every drone there, which leaves the others open.',
@@ -54,15 +54,15 @@ const L=[
  add:'The bluff, with only four to spend.',bonus:'Finish with a bluff left over.',
  b:1,x:0,ex:[['lift',150,1],['stairs',600,1]],me:[330,600,1],ghost:[[330,150,1]],seal:[[150,1]],tags:[['Bluffed',150,1,1],['Real exit',600,1,0]]},
 {n:'Lights out',goal:'Vanish until its best guess drops below 40%.',
- how:'Cut the power, then hide. The longer it cannot see you, the more its ghosts split up and the weaker each guess gets.',
+ how:'Cut the power, then hide. The longer it cannot see you, the more its ghosts split up and the weaker each guess gets. Drones check the lockers, so keep moving.',
  add:'Lockers, darkness and drones that search by torchlight.',bonus:'Never use the same locker twice.',
  b:0,x:0,ex:[['stairs',150,0],['vent',600,0]],lk:[[300,0]],st:[['power',450,1,1]],dark:1,hide:[300,0],ghost:[[300,150,0],[300,450,0],[300,600,0]],drones:[[520,0,-1]],tags:[['34%',150,0,1],['33%',450,0,1],['33%',600,0,1]]},
 {n:'Body double',goal:'Steal the keycard while it follows someone else.',
- how:'A cleaner is on your side. Swap jackets, and the AI predicts the cleaner instead of you. Keep apart, or it notices there are two of you.',
+ how:'A cleaner is on your side. Swap jackets, and the AI predicts the cleaner instead of you. Keep apart, or it notices there are two of you. Upstairs, drones still stop cleaners.',
  add:'Staff who can help you, and jackets the AI recognises.',bonus:'Get out before the cleaner’s shift ends.',
  b:1,x:0,ex:[['stairs',600,1],['vent',150,1]],me:[330,90,2],coat:'#ffffff',other:[330,600,1],ghost:[[330,600,1]],card:[90,2],tags:[['Cleaner, your jacket',600,1,0,-104],['“That is you”',600,1,1]]},
 {n:'Coin toss',goal:'Make eight route choices. Let it guess no more than two.',
- how:'There is no trick here, just you against its model. People who try to be random still fall into patterns, and it finds them.',
+ how:'There is no ghost here. The AI writes down its guess in secret and shows it after you choose. People who try to be random still fall into patterns, and it finds them.',
  add:'The score of its guesses, shown live.',bonus:'Let it guess only one, or none.',
  b:1,x:0,ex:[['stairs',150,1],['lift',300,1],['vent',600,1]],me:[450,300,1],ghost:[[450,600,1]],score:'xoxxxo',tags:[['30%',150,1,1],['31%',300,1,1],['39%',600,1,1]]},
 {n:'Second guess',goal:'Walk through the door it was surest of, three times.',
