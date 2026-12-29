@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Mirror heist levels</title>
-<meta name="claude:search" content="Level design for the first ten levels of Mirror heist, a 2D stealth game where a human breaks into an AI data center. Each level has an animated scene, blue building above and the AI's red prediction below, with its goal, the trick that fools the AI, what is new and a bonus. Also known as a level plan or game design document.">
+<title>AI 2027: Last Prompt levels</title>
+<meta name="claude:search" content="Level design for the first eleven levels of AI 2027: Last Prompt, a 2D stealth game where a human breaks into an AI data center. Each level has an animated scene, blue building above and the AI's red prediction below, with its goal, the trick that fools the AI, what is new and a bonus. Also known as a level plan or game design document.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -30,8 +30,8 @@ article p{margin:0 0 10px}
 </style>
 </head>
 <body>
-<header><h1>The first ten levels</h1>
-<p>Each level teaches one way to fool the AI, and the AI gets smarter each time. Blue is the real building. Red is what the AI believes. Levels 1 to 6 are in the game; the rest are a design, and the percentages in the scenes are examples. The red strip mirrors the floor you are on.</p></header>
+<header><h1>The first eleven levels</h1>
+<p>Each level teaches one way to fool the AI, and the AI gets smarter each time. Blue is the real building. Red is what the AI believes. Levels 1 to 7 are in the game; the rest are a design, and the percentages in the scenes are examples. The red strip mirrors the floor you are on.</p></header>
 <nav id="nav" aria-label="Levels"></nav>
 <main id="list"></main>
 <script src="src/world.js"></script>
@@ -46,7 +46,7 @@ const L=[
  add:'The ghost, locked doors and three kinds of exit. No drones and no hurry.',bonus:'None. This one is for learning.',
  b:0,x:0,ex:[['stairs',150,0],['lift',300,0],['vent',600,0]],me:[40,600,0],ghost:[[40,150,0]],seal:[[150,0]],tags:[['64%',150,0,1],['21%',300,0,1],['15%',600,0,1]]},
 {n:'Creature of habit',goal:'Teach it a habit, then break it.',
- how:'Use the same exit again and again until the AI is at least 70% sure of you. It then sends every drone there, which leaves the others open.',
+ how:'Use the same exit again and again until the AI is at least 70% sure of you, then leave by another. Above 85% it sends every drone to your usual exit.',
  add:'The AI remembers your earlier choices.',bonus:'Get it above 85% sure before you switch.',
  b:0,x:0,ex:[['stairs',450,0],['vent',150,0]],me:[300,150,0],ghost:[[300,450,0]],drones:[[520,0,-1],[585,0,-1],[655,0,-1]],tags:[['82% sure',450,0,1],['Open',150,0,0]]},
 {n:'Wrong way',goal:'Make it guard the wrong door three times.',
@@ -65,6 +65,10 @@ const L=[
  how:'There is no ghost here. The AI writes down its guess in secret and shows it after you choose. People who try to be random still fall into patterns, and it finds them.',
  add:'The score of its guesses, shown live.',bonus:'Let it guess only one, or none.',
  b:1,x:0,ex:[['stairs',150,1],['lift',300,1],['vent',600,1]],me:[450,300,1],ghost:[[450,600,1]],score:'xoxxxo',tags:[['30%',150,1,1],['31%',300,1,1],['39%',600,1,1]]},
+{n:'The last prompt',goal:'Work out the prompt that shuts it down, and type it in.',
+ how:'The shutdown prompt has three missing words. Computer screens around the building each hold a lead to one of them. Solve the riddles, then type the prompt at the console.',
+ add:'Screens with leads, and a console you type into. The words change every time.',bonus:'Get it right the first time.',
+ b:0,x:0,ex:[['stairs',450,0]],st:[['console',150,0,1],['screen',300,1,1],['screen',600,1,1]],me:[430,205,0],ghost:[[430,450,0]],seal:[[450,0]],tags:[['> sleep behind the ____',150,0,0],['Lead',300,1,0],['Lead',600,1,0]]},
 {n:'Second guess',goal:'Walk through the door it was surest of, three times.',
  how:'Now it knows that you avoid the ghost, so it guards the door you would dodge to. Fake a dodge, and the obvious door is free again.',
  add:'A second ghost that predicts how you react to the first.',bonus:'Do it without a bluff.',late:1,
@@ -78,7 +82,7 @@ const L=[
  add:'Playing upside down, inside its prediction.',bonus:'Never fall more than one room behind.',late:1,
  b:2,x:0,ex:[['stairs',150,2],['lift',600,2]],swap:1,me:[60,430,2],ghost:[[160,600,2]],tags:[["The ghost",600,2,0],["You",430,2,1]]},
 {n:'The core',goal:'Surprise it three times in a row to open the core.',
- how:'Each surprise breaks one of the core’s three rings, and one correct guess repairs them all. It has learned from all nine levels, so use the trick you have used least.',
+ how:'Each surprise breaks one of the core’s three rings, and one correct guess repairs them all. It has learned from every level before, so use the trick you have used least.',
  add:'Three endings: shut it down, contain it or align it.',bonus:'Reach the core with the AI below 35% to unlock the align ending.',late:1,
  b:1,x:0,ex:[['stairs',150,1],['vent',600,1]],st:[['core',375,1,1]],rings:[375,1],me:[60,320,1],ghost:[[690,430,1]],tags:[['One ring left',375,1,1]]}
 ];

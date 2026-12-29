@@ -90,3 +90,15 @@ test('level 6: random play has a fair chance, habits do not', () => {
   console.log(JSON.stringify({ random, same, cycle }));
   assert.ok(random > 0.3 && random < 0.7); assert.equal(same, 0);
 });
+
+const Prompts = require('../src/prompts.js');
+test('level 7: the prompt is accepted however it is typed, and near misses are counted', () => {
+  for (const a of Prompts.WORDS[0]) for (const b of Prompts.WORDS[1]) for (const c of Prompts.WORDS[2]) {
+    const w = [a, b, c], all = t => Prompts.check(t, w).every(Boolean);
+    assert.ok(all(Prompts.sentence(w)));
+    assert.ok(all(`  ${a.word.toUpperCase()} ${b.word}, ${c.word}. `));
+    assert.deepEqual(Prompts.check(`${a.word} behind the banana until ${c.word}`, w), [true, false, true]);
+    assert.ok(!all('') && !all(a.word));
+    for (const k of w) assert.ok(!k.lead.toLowerCase().includes(k.word), k.word);
+  }
+});

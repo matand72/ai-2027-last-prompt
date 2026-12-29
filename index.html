@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Mirror heist</title>
-<meta name="claude:search" content="A 2D browser stealth game. Choose an avatar and break into an AI company's data center to stop its training run. The screen shows a blue blueprint of a seven-floor building and, below it, a red upside-down strip with the AI's prediction of where you will go next on your floor. Also known as Mirror, a heist, stealth, human versus AI game.">
+<title>AI 2027: Last Prompt</title>
+<meta name="claude:search" content="A 2D browser stealth game. Choose an avatar and break into an AI company's data center to stop its training run. The screen shows a blue blueprint of a seven-floor building and, below it, a red upside-down strip with the AI's prediction of where you will go next on your floor. A heist, stealth, human versus AI game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -20,8 +20,8 @@
     <canvas id="view" aria-label="Game view: the building above, the AI's prediction mirrored below"></canvas>
     <p id="toast" role="status"></p>
     <section id="menu" class="panel">
-      <h1>Mirror heist</h1>
-      <p>An AI is hours from superintelligence. Break in and stop it. It is learning your habits: the red ghost walks where it thinks you will go.</p>
+      <h1>AI 2027: Last Prompt</h1>
+      <p>It is 2027, and an AI is hours from superintelligence. Break in and stop it. It is learning your habits: the red ghost walks where it thinks you will go.</p>
       <fieldset><legend>Level</legend><div id="levels" class="levels"></div></fieldset>
       <fieldset><legend>Your avatar</legend><div id="looks" class="looks"></div></fieldset>
       <fieldset><legend>Jacket</legend><div id="coats" class="coats"></div></fieldset>
@@ -29,10 +29,20 @@
       <button id="start" class="go" type="button">Break in</button>
       <p class="keys">Move with the arrow keys or WASD. E or space to act, Q to bluff, F for the EMP, P to pause. Press E behind a drone to destroy it.</p>
       <p id="memory"></p>
+      <p class="keys">Inspired by the debate around the AI 2027 scenario. Not affiliated with its authors.</p>
     </section>
     <section id="dialog" class="panel mid" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden>
       <h2 id="dTitle"></h2><p id="dText"></p><ul id="dList"></ul><div id="dBtns"></div>
     </section>
+    <form id="console" class="panel mid" role="dialog" aria-modal="true" aria-labelledby="cTitle" autocomplete="off" hidden>
+      <h2 id="cTitle">AI console</h2>
+      <p id="cFrame"></p>
+      <ul id="cLeads"></ul>
+      <label for="cText">Shutdown prompt</label>
+      <input id="cText" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send">
+      <p id="cReply" role="status"></p>
+      <div class="row"><button class="go" type="submit">Send prompt</button><button id="cBack" type="button">Step away</button></div>
+    </form>
   </main>
   <nav id="pad" aria-label="Touch controls" hidden>
     <button data-k="left" type="button" aria-label="Left">◀</button><button data-k="right" type="button" aria-label="Right">▶</button>
@@ -44,6 +54,7 @@
 <script src="src/world.js"></script>
 <script src="src/art.js"></script>
 <script src="src/levels.js"></script>
+<script src="src/prompts.js"></script>
 <script src="src/game.js"></script>
 </body>
 </html>

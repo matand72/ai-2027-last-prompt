@@ -120,6 +120,9 @@
       c.strokeStyle = p.solid; c.lineWidth = 2.5; const m = y - 38;
       if (s.id === 'power') line(c, x + 3, m - 8, x - 4, m + 1, x + 4, m + 1, x - 3, m + 8);
       if (s.id === 'cooling') for (let a = 0; a < 3; a++) { const k = a * Math.PI / 3; line(c, x - 8 * Math.cos(k), m - 8 * Math.sin(k), x + 8 * Math.cos(k), m + 8 * Math.sin(k)); }
+      if (s.id === 'console') line(c, x - 11, m - 6, x - 4, m, x - 11, m + 6, x - 4, m, x - 4, m, x - 11, m + 6);
+      if (s.id === 'console') line(c, x + 1, m + 6, x + 11, m + 6);
+      if (s.id === 'screen') { line(c, x - 11, m - 5, x + 11, m - 5); line(c, x - 11, m + 1, x + 5, m + 1); line(c, x - 11, m + 7, x + 8, m + 7); }
       if (s.id === 'card') { rect(c, x - 11, m - 7, 22, 14, 2); c.stroke(); line(c, x - 6, m + 2, x + 6, m + 2); }
       if (s.id === 'data') for (const k of [-6, 0, 6]) line(c, x - 11, m + k, x + 11, m + k);
       c.fillStyle = hot; for (const k of [-12, 0, 12]) dot(c, x + k, y - 14, 3);

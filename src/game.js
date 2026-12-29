@@ -54,7 +54,16 @@
       if (level.power) w.stations = [{ id: 'power', name: 'Power', verb: 'Cut the power', floor: 0, x: level.power }];
       if (level.card) { w.stations = [{ id: 'card', name: 'Keycard', verb: 'Take the keycard', floor: 1, x: level.card }]; w.exits = w.exits.filter(e => e.low === 0); g.npc = { x: level.cleaner, dir: 1, wait: 0 }; }
       if (level.lockers) w.lockers = [...w.lockers.filter(l => l.floor >= floors), ...level.lockers.map(([floor, x]) => ({ floor, x }))];
-      if (level.id > 3) g.bluffs = 0;
+      if (level.roam) {
+        // A screen on every floor, each in a free spot, and the console by the entrance.
+        w.exits = w.exits.filter(e => e.low < floors - 1); g.words = Prompts.pick(); g.tries = 0;
+        const taken = f => [...w.exits.filter(e => e.low === f || e.low === f - 1), ...w.lockers.filter(l => l.floor === f)].map(o => o.x);
+        const con = { id: 'console', name: 'Console', verb: 'Type the prompt', floor: 0, x: 150 };
+        w.lockers = w.lockers.filter(l => l.floor || l.x !== 150);
+        const floorOf = [0, 1, 2].sort(() => Math.random() - 0.5);
+        w.stations = [...g.words.map((word, i) => { const f = floorOf[i], free = World.SLOTS.filter(x => !taken(f).includes(x) && (f || x > 600)); return { id: 'screen', name: 'Screen', verb: 'Read the screen', floor: f, x: free[Math.floor(Math.random() * free.length)], word }; }).sort((a, b) => a.floor - b.floor), con];
+      }
+      if (level.id > 3 && !level.bluffs) g.bluffs = 0;
       if (level.choices) { g.emps = 0; g.score = []; }
       g.used = new Set();
     }
@@ -73,9 +82,9 @@
     // In level 3 one exit is open per round, and never the same one twice running.
     if (l.rounds) { const old = g.real; do g.real = Math.floor(Math.random() * 3); while (g.real === old); }
     visit();
-    if (l.id > 3) { g.drones.forEach((d, i) => { d.x = l.id === 4 ? [700, 1300][i] : [1000, 900][i]; d.home = d.x; }); return; }
+    if (l.id > 3) { g.drones.forEach((d, i) => { d.x = l.id === 4 ? [700, 1300][i] : l.roam ? 1000 : [1000, 900][i]; d.home = d.x; }); return; }
     const home = g.options[g.ghosts[0].i].x;
-    g.drones.forEach((d, i) => { if (d.dead) return; d.see = d.off = 0; d.turn = 0; d.home = home; if (l.id === 2 && !g.certain) { d.x = 40 + i * 40; d.home = 100; } else d.x = clamp(home + (home > l.start ? 1 : -1) * i * 60, 30, W - 30); d.dir = Math.sign(l.start - d.x) || 1; });
+    g.drones.forEach((d, i) => { if (d.dead) return; d.see = d.off = 0; d.turn = 0; d.home = home + (l.id === 2 ? Math.sign(home - l.start) * 150 : 0); if (l.id === 2 && !g.guarded) { d.x = 40 + i * 40; d.home = 100; } else d.x = clamp(home + (home > l.start ? 1 : -1) * i * 60, 30, W - 30); d.dir = Math.sign(l.start - d.x) || 1; });
   }
 
   // Decides what an exit means in a level, once the player has taken it.
@@ -84,7 +93,6 @@
     if (l.id === 1) return g.won = true;
     if (l.id === 2) {
       if (g.certain && !guessed) { g.bonus = g.sure > l.verySure; return g.won = true; }
-      if (g.certain) { toast('It was waiting there. Use another exit', true); return addSI(8); }
       toast(guessed ? 'It is taking notes. Do that again' : 'New exit noted. Now stick to one'); return addSI(2);
     }
     if (l.id === 4) return g.won = true;
@@ -137,7 +145,7 @@
   }
 
   function levelWon() {
-    const l = g.level, bonus = { 1: true, 2: g.bonus, 3: g.bluffs > 0, 4: !g.reused, 5: g.bonus, 6: g.hits <= 1 }[l.id];
+    const l = g.level, bonus = { 1: true, 2: g.bonus, 3: g.bluffs > 0, 4: !g.reused, 5: g.bonus, 6: g.hits <= 1, 7: g.bonus }[l.id];
     progress[l.id] = Math.max(progress[l.id] || 0, bonus ? 2 : 1); store.set('levels', progress);
     const next = Levels.find(k => k.id === l.id + 1);
     beep(400, 0.8, 'triangle', 1200);
@@ -154,7 +162,7 @@
     g.options = g.exits.map(e => { const dir = e.low === f ? 1 : -1; return { type: e.type, x: e.x, dir, toward: goal ? Math.sign(goal.floor - f) === dir : g.level.rounds ? e === g.exits[g.real] : true }; });
     g.probs = g.brain.predict(g.options, g.from, W);
     if (g.level && g.level.power) { const s = g.probs.map(v => v ** 3), z = s.reduce((a, b) => a + b, 0); g.probs = g.base = s.map(v => v / z); }
-    g.sure = Math.max(...g.probs); g.certain = !!(g.level && g.level.sure && g.sure >= g.level.sure);
+    g.sure = Math.max(...g.probs); g.certain = !!(g.level && g.level.sure && g.sure >= g.level.sure); g.guarded = g.certain && g.sure > g.level.verySure;
     send(g.probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).map(a => a[1]));
   }
   // At high SI the AI covers two exits, but never all the ways up or down.
@@ -162,7 +170,7 @@
     if (g.level && (g.level.choices || g.disguise)) return g.ghosts = [];
     const n = g.si >= 50 && !g.level ? 2 : 1;
     g.ghosts = order.slice(0, n).map(i => ({ x: g.p.x, i, sealed: false }));
-    if (!g.level || !g.level.sure || g.certain) for (const d of g.drones) if (d.floor === g.p.floor) d.home = g.options[order[0]].x;
+    if (!g.level || !g.level.sure || g.guarded) for (const d of g.drones) if (d.floor === g.p.floor) d.home = g.options[order[0]].x;
   }
 
   function addSI(v) { g.si = clamp(g.si + v, 0, 100); if (g.si >= 100) end('lost'); }
@@ -196,14 +204,14 @@
   }
 
   function takeExit(i) {
-    if (g.level && g.level.floors) { g.p.climb = { e: g.exits[i], dir: g.options[i].dir, t: 0, len: TRAVEL[g.options[i].type] / (g.role.climb || 1) }; g.p.x = g.options[i].x; return; }
+    if (g.npc) { g.p.climb = { e: g.exits[i], dir: g.options[i].dir, t: 0, len: TRAVEL[g.options[i].type] / (g.role.climb || 1) }; g.p.x = g.options[i].x; return; }
     const o = g.options[i], v = insight(g.options, g.probs, i);
     const guessed = g.probs.indexOf(Math.max(...g.probs)) === i;
     g.guesses++; if (guessed) g.hits++;
     g.brain.learn(g.options, i, g.from, W); if (!g.level) store.set('model', model.save());
     g.p.climb = { e: g.exits[i], dir: o.dir, t: 0, len: TRAVEL[o.type] / (g.role.climb || 1) };
     g.p.x = o.x; g.work = 0;
-    if (g.level) return levelExit(i, guessed);
+    if (g.level && !g.level.roam) return levelExit(i, guessed);
     const shown = Math.round(Math.abs(v));
     if (v > 0.5) { toast(`It saw that coming: +${shown}%`, true); beep(180, 0.3, 'sawtooth', 90); }
     else if (v < -0.5) { toast(`You surprised it: −${shown}%`); beep(440, 0.25, 'triangle', 880); }
@@ -220,10 +228,10 @@
   function shutText(i) {
     const l = g.level; if (!l) return '';
     if (l.id === 1 && g.ghosts[0].i === i) return 'The AI locked this one. Use a yellow door';
-    if (l.id === 2 && g.certain && g.probs[i] === g.sure) return 'It is waiting here. Use another exit';
+    if (l.id === 2 && g.guarded && g.probs[i] === g.sure) return 'It is waiting here. Use another exit';
     if (l.rounds && i !== g.real) return 'Locked. Use the yellow exit';
     if (l.power && !g.lost) return g.dark ? 'Locked until it loses you' : 'Locked. Cut the power first';
-    if (l.floors && g.p.floor === 0 && !g.disguise) return g.card ? 'Leave by the front door' : 'It is watching. Find the cleaner';
+    if (g.npc && g.p.floor === 0 && !g.disguise) return g.card ? 'Leave by the front door' : 'It is watching. Find the cleaner';
     return '';
   }
 
@@ -231,7 +239,8 @@
   function context() {
     const p = g.p, near = (x, r = 30) => Math.abs(p.x - x) < r;
     if (g.npc && !g.disguise && !g.card && p.floor === 0 && near(g.npc.x, 45)) return { kind: 'swap' };
-    const s = target();
+    if (g.words) { const s = g.world.stations.find(s => s.floor === p.floor && near(s.x, 36)); if (s) return { kind: s.id, s }; }
+    const s = !g.words && target();
     if (s && s.floor === p.floor && near(s.x, 36)) return { kind: 'station', s };
     const l = g.world.lockers.find(l => l.floor === p.floor && near(l.x));
     if (l) return { kind: 'locker', l };
@@ -295,7 +304,7 @@
         continue;
       }
       const to = g.options[h.i].x, step = (165 + g.si * 2.2) * dt;
-      if (Math.abs(to - h.x) <= step) { h.x = to; if (!g.level || g.level.id === 1 || g.level.rounds || g.certain) { h.sealed = true; beep(120, 0.15, 'square', 100); } } else h.x += Math.sign(to - h.x) * step;
+      if (Math.abs(to - h.x) <= step) { h.x = to; if (!g.level || g.level.id === 1 || g.level.rounds || g.level.roam || g.guarded) { h.sealed = true; beep(120, 0.15, 'square', 100); } } else h.x += Math.sign(to - h.x) * step;
     }
 
     if (g.wave && (g.wave.t += dt) > 0.6) g.wave = null;
@@ -353,6 +362,8 @@
       const c = context();
       if (g.p.hidden) g.p.hidden = false;
       else if (c && c.kind === 'swap') swap();
+      else if (c && c.kind === 'screen') readScreen(c.s);
+      else if (c && c.kind === 'console') openConsole();
       else if (c && c.kind === 'locker') { g.p.hidden = true; g.p.x = c.l.x; g.p.moving = false; g.inside = 0; beep(200, 0.08, 'triangle'); if (g.dark) { if (g.used.has(c.l.x)) g.reused = true; g.used.add(c.l.x); } }
     }
   }
@@ -370,6 +381,30 @@
   }
   const resume = () => { mode = 'play'; };
   const pause = () => mode === 'play' && dialog('Paused', 'What the AI believes about you so far:', [['Keep going', resume], ['Quit to menu', showMenu]], g.brain.beliefs().slice(0, 3));
+
+  // ---------- level 7: leads and the console ----------
+  const leads = () => g.world.stations.filter(s => s.done).map(s => s.word.lead);
+  function readScreen(s) {
+    s.done = true; const i = g.world.stations.findIndex(s => s.id === 'screen' && !s.done); g.step = i < 0 ? 3 : i; beep(700, 0.15, 'triangle', 900);
+    dialog(s.word.from, s.word.lead, [['Got it', () => { resume(); visit(); }]]);
+  }
+  function openConsole() {
+    mode = 'console'; for (const k in keys) keys[k] = false; $('toast').className = '';
+    $('cFrame').textContent = Prompts.FRAME.join(''); $('cReply').textContent = ''; $('cText').value = '';
+    const known = leads(); $('cLeads').replaceChildren(...(known.length ? known : ['No leads yet. The screens in the building have them.']).map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    $('console').hidden = false; $('cText').focus();
+  }
+  function closeConsole() { $('console').hidden = true; mode = 'play'; }
+  $('cBack').onclick = closeConsole;
+  $('console').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeConsole(); } });
+  $('console').addEventListener('submit', e => {
+    e.preventDefault(); if (mode !== 'console' || !$('cText').value.trim()) return;
+    const right = Prompts.check($('cText').value, g.words), n = right.filter(Boolean).length; g.tries++;
+    if (n === 3) { closeConsole(); g.bonus = g.tries === 1; beep(500, 1, 'triangle', 60); return levelWon(); }
+    beep(180, 0.3, 'sawtooth', 90); $('cText').select();
+    $('cReply').textContent = `Refused: ${n} of 3 words are right. The AI is ${g.level.wrong}% stronger.`;
+    g.si = Math.min(100, g.si + g.level.wrong); if (g.si >= 100) { $('console').hidden = true; end('lost'); }
+  });
 
   function coreChoice() {
     const si = Math.round(g.si);
@@ -508,7 +543,7 @@
       Art.person(c, { ...g.look, skin: '#ffb0b4', hair: '#ff3f50' }, '#ff6a72', { t, moving: !calm && mode === 'play' && !g.hold, dir: Math.sign(to - h.x) || 1 }); c.restore();
     }
     c.globalAlpha = 1;
-    for (const s of g.world.stations) Art.station(c, s, REAL, s === goal, now);
+    for (const s of g.world.stations) Art.station(c, s, REAL, g.words ? !s.done : s === goal, now);
     for (const h of g.ghosts) if (h.sealed) {
       const x = g.options[h.i].x, y = floorY(g.p.floor); c.fillStyle = '#ff6a72'; Art.rect(c, x - 30, y - 72, 60, 72, 3); c.globalAlpha = 0.45; c.fill(); c.globalAlpha = 1;
       c.strokeStyle = '#ff6a72'; c.lineWidth = 5; Art.line(c, x - 28, y - 68, x + 28, y - 4); Art.line(c, x + 28, y - 68, x - 28, y - 4);
@@ -542,7 +577,7 @@
 
     // --- the AI's half
     clip(); c.setTransform(S, 0, 0, -S, ox, flip);
-    for (const s of g.world.stations) Art.station(c, s, DREAM, s === goal, now);
+    for (const s of g.world.stations) Art.station(c, s, DREAM, g.words ? !s.done : s === goal, now);
     const y = floorY(g.p.floor);
     if (g.disguise) { c.save(); c.translate(g.npc.x, floorY(0)); Art.person(c, { ...g.look, skin: '#ffb0b4', hair: '#ff3f50' }, '#ff6a72', { t, moving: g.npc.wait <= 0 && !calm && mode === 'play', dir: g.npc.dir }); c.restore(); }
     if (!g.p.climb) for (const h of g.ghosts) {
@@ -578,13 +613,13 @@
       if (g.score) for (let i = 0; i < g.level.choices; i++) { const r = 13, gap = 38, x = (left + right) / 2 + (i - (g.level.choices - 1) / 2) * gap; c.beginPath(); c.arc(x, top + 130, r, 0, 7); c.fillStyle = i >= g.score.length ? '#0d2f86' : g.score[i] ? coral : '#ffe14a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
       // Dark floors: say which one holds the target, but not where on it.
       if (!g.level || g.level.floors) for (let f = 1; f < (g.level ? g.level.floors : FLOORS); f++) if (g.known[f] === undefined) {
-        const here = goal && goal.floor === f && !(g.npc && !g.disguise); label(here ? `Floor ${f}: ${goal.name.toLowerCase()} is here` : `Floor ${f}`, (left + right) / 2, floorY(f) - 40, here ? '#1a1500' : '#8fb0ff', 15, here ? '#ffe14a' : undefined);
+        const here = (g.words ? g.world.stations.some(s => s.floor === f && !s.done) : goal && goal.floor === f) && !(g.npc && !g.disguise); label(here ? `Floor ${f}: ${(g.words ? 'Screen' : goal.name).toLowerCase()} is here` : `Floor ${f}`, (left + right) / 2, floorY(f) - 64, here ? '#1a1500' : '#8fb0ff', 15, here ? '#ffe14a' : undefined);
       }
       const c1 = !g.p.climb && !g.hold && context(); let hint = '';
       if (g.p.hidden) hint = 'E: step out';
       else if (!g.hold && prey()) hint = 'E: destroy drone';
       else if (c1) hint = c1.kind === 'station' ? (c1.s.id === 'core' ? 'Hold E: open the core' : 'Hold E: ' + c1.s.verb.toLowerCase())
-        : c1.kind === 'locker' ? 'E: hide' : c1.kind === 'swap' ? 'E: swap jackets' : c1.shut ? c1.shut : (c1.sealed ? 'Sealed. Hold ' : 'Press ') + (c1.o.dir > 0 ? '▲ ' : '▼ ') + (c1.sealed ? 'to break it' : 'for the ' + NAMES[c1.o.type].toLowerCase());
+        : c1.kind === 'locker' ? 'E: hide' : c1.kind === 'screen' ? 'E: read the screen' : c1.kind === 'console' ? 'E: type the prompt' : c1.kind === 'swap' ? 'E: swap jackets' : c1.shut ? c1.shut : (c1.sealed ? 'Sealed. Hold ' : 'Press ') + (c1.o.dir > 0 ? '▲ ' : '▼ ') + (c1.sealed ? 'to break it' : 'for the ' + NAMES[c1.o.type].toLowerCase());
       if (hint) { if (matchMedia('(pointer:coarse)').matches) hint = hint.replace('E:', 'Act:'); const half = Math.max(80, hint.length * 4 * view.d / S); label(hint, clamp(me.x, left + half, right - half), Math.max(16, me.y - 88), '#1a1500', 15, '#ffe14a'); }
       const aim = g.card ? { floor: 0, x: 28, name: 'Way out' } : g.npc && !g.disguise ? { floor: 0, x: g.npc.x, name: 'Cleaner' } : goal || (g.level && g.level.id === 1 && g.options.every((o, i) => i === g.ghosts[0].i || o.x > right) && { floor: 0, x: 600, name: 'Open door' }) || (g.level && g.level.rounds && { floor: 0, x: g.options[g.real].x, name: 'Open exit' });
       if (aim && g.known[aim.floor] !== undefined && (aim.x < left || aim.x > right)) label(aim.x < left ? '◀ ' + aim.name : aim.name + ' ▶', aim.x < left ? left + 60 / S * view.d : right - 60 / S * view.d, floorY(aim.floor) - (goal ? 40 : 100), '#1a1500', 14, '#ffe14a');
@@ -598,8 +633,9 @@
     $('siBar').value = si; $('siNum').textContent = si + '%'; $('lives').textContent = g.lives; $('bluffs').textContent = g.bluffs; $('emps').textContent = g.emps;
     const text = l ? (l.id === 1 ? (g.hold ? 'The red ghost shows where the AI thinks you will go' : 'Walk to a yellow door, then press ▲') : l.id === 4 ? (g.lost ? 'It has lost you. Leave by any exit' : g.dark ? `Hide: it is ${Math.ceil(g.sure * 100)}% sure, needs under 40%` : 'Cut the power')
       : l.id === 5 ? (g.card ? 'Get back to the front door' : g.disguise ? 'Take the keycard upstairs' : 'Swap jackets with the cleaner') + (g.clock < l.shift ? `. Shift ends in ${Math.ceil(l.shift - g.clock)}` : '')
+      : l.id === 7 ? (g.step < 3 ? `Find the leads: ${g.world.stations.filter(s => s.done).length} of 3 screens read` : 'Type the prompt at the console by the entrance')
       : l.id === 6 ? `Choice ${Math.min(l.choices, g.score.length + 1)} of ${l.choices}. It guessed ${g.hits}, limit ${l.allowed}` : l.id === 3 ? `Bluff, then use the yellow exit: ${g.fooled} of ${l.rounds}`
-      : g.certain ? `It is ${Math.round(g.sure * 100)}% sure. Leave by another exit` : `Use the same exit every time: ${Math.floor(g.sure * 100)}% sure, needs 70%`) : `${s.verb}: ${d ? Math.abs(d) + (Math.abs(d) > 1 ? ' floors ' : ' floor ') + (d > 0 ? 'up' : 'down') : 'this floor'}`;
+      : g.certain ? `It is ${Math.round(g.sure * 100)}% sure. Leave by another exit${g.guarded ? '' : ', or repeat for the bonus'}` : `Use the same exit every time: ${Math.floor(g.sure * 100)}% sure, needs 70%`) : `${s.verb}: ${d ? Math.abs(d) + (Math.abs(d) > 1 ? ' floors ' : ' floor ') + (d > 0 ? 'up' : 'down') : 'this floor'}`;
     if ($('goal').textContent !== text) $('goal').textContent = text;
   }
 

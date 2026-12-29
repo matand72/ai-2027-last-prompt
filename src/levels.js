@@ -1,4 +1,4 @@
-// Levels 1 to 6. All use the ground floor; level 5 also uses the floor above.
+// Levels 1 to 7. All use the ground floor; levels 5 and 7 also use floors above.
 // lockers and stations are [floor, x]. In these levels the AI
 // starts fresh, so each one plays the same for everybody.
 // exits: [type, x]. start: where the player stands at the start of each round.
@@ -43,6 +43,12 @@
       how: 'No ghost this time: the AI writes down its guess in secret and shows it once you have chosen. It learns from every choice. Pause to read what it believes about you.',
       bonus: 'let it guess only one, or none', start: 750, exits: [['stairs', 450], ['lift', 1050], ['vent', 1350]],
       choices: 8, allowed: 2, lockers: [], drones: 0, win: 'It had no idea what you would do next.'
+    },
+    {
+      id: 7, name: 'The last prompt', goal: 'Work out the prompt that shuts the AI down, and type it in.',
+      how: 'The engineers left a secret shutdown prompt with three missing words. Find the three computer screens, one on each floor. Each has a lead to one word. Then type the prompt at the console by the entrance. A wrong prompt makes the AI stronger.',
+      bonus: 'get it right the first time', start: 40, exits: [['stairs', 450], ['lift', 900], ['vent', 1350]],
+      floors: 3, roam: true, bluffs: 3, drones: 3, wrong: 8, win: 'The AI reads it, and goes quiet.'
     }
   ];
   if (typeof module !== 'undefined') module.exports = { LEVELS }; else root.Levels = LEVELS;

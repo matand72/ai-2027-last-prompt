@@ -9,7 +9,7 @@ h2{font-size:34px}
 p{margin:0 0 12px}
 button{font:600 16px/1 Barlow,system-ui,sans-serif;color:var(--ink);background:#ffffff1f;border:0;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
 button:hover{background:#ffffff33}
-button:focus-visible,input:focus-visible+*{outline:3px solid var(--sun);outline-offset:2px}
+button:focus-visible,.pick input:focus-visible+*{outline:3px solid var(--sun);outline-offset:2px}
 .go{background:var(--sun);color:#1a1500;font-size:19px;padding:0 26px;min-height:50px}
 .go:hover{background:#fff}
 
@@ -67,3 +67,13 @@ input:disabled+span{opacity:.55;cursor:default}
 }
 @media(max-width:620px){#pad button{font-size:14px}.stats{grid-column:1/-1;justify-content:space-between}#hud{grid-template-columns:minmax(0,1fr)}.si{flex-wrap:nowrap}
 #menu{top:auto;max-height:78%;padding:18px 16px}h1{font-size:36px}}
+
+#console{background:#050d2b;box-shadow:0 0 0 2px #6f97ee}
+#cFrame{font:600 20px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--sun)}
+#cLeads{margin:0 0 14px;padding-left:20px}
+#cLeads li{margin-bottom:6px}
+#console label{display:block;font-weight:600;margin-bottom:6px}
+#cText{width:100%;min-height:48px;padding:0 12px;border:2px solid #6f97ee;border-radius:6px;background:#0d2f86;color:#fff;font:600 17px/1 ui-monospace,Menlo,Consolas,monospace}
+#cText:focus{outline:3px solid var(--sun);outline-offset:1px}
+#cReply{min-height:24px;margin:10px 0;color:#ffb0b4}
+.row{display:flex;flex-wrap:wrap;gap:8px}
