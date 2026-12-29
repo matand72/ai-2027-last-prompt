@@ -22,7 +22,7 @@ a:focus-visible{outline:3px solid #ffe14a;outline-offset:-3px}
 article{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center;padding-block:clamp(24px,3.4vw,44px)}
 article:nth-child(even){background:#1546b8}
 article.late{background:#3a0b1c}article.late:nth-child(even){background:#54122a}
-canvas{display:block;width:100%;aspect-ratio:700/388;border-radius:8px}
+canvas{display:block;width:100%;aspect-ratio:700/300;border-radius:8px}
 h2{font-size:36px}
 h3{font-size:24px;line-height:1.15;color:#ffe14a;margin:8px 0 12px}
 article p{margin:0 0 10px}
@@ -31,7 +31,7 @@ article p{margin:0 0 10px}
 </head>
 <body>
 <header><h1>The first ten levels</h1>
-<p>Each level teaches one way to fool the AI, and the AI gets smarter each time. Blue is the real building. Red is what the AI believes. This is a design: the levels are not in the game yet, and the percentages in the scenes are examples.</p></header>
+<p>Each level teaches one way to fool the AI, and the AI gets smarter each time. Blue is the real building. Red is what the AI believes. Levels 1 to 3 are in the game; the rest are a design, and the percentages in the scenes are examples. The red strip mirrors the floor you are on.</p></header>
 <nav id="nav" aria-label="Levels"></nav>
 <main id="list"></main>
 <script src="src/world.js"></script>
@@ -46,12 +46,12 @@ const L=[
  add:'The ghost, sealed doors and three kinds of exit.',bonus:'Leave without a drone seeing you.',
  b:0,x:0,ex:[['stairs',150,0],['lift',300,0],['vent',600,0]],me:[40,600,0],ghost:[[40,150,0]],seal:[[150,0]],tags:[['64%',150,0,1],['21%',300,0,1],['15%',600,0,1]]},
 {n:'Creature of habit',goal:'Teach it a habit, then break it.',
- how:'Take the stairs three times until the AI is at least 70% sure of you. It then sends every drone to the stairs, which leaves the vent open.',
+ how:'Use the same exit again and again until the AI is at least 70% sure of you. It then sends every drone there, which leaves the others open.',
  add:'The AI remembers your earlier choices.',bonus:'Get it above 85% sure before you switch.',
  b:0,x:0,ex:[['stairs',450,0],['vent',150,0]],me:[300,150,0],ghost:[[300,450,0]],drones:[[520,0,-1],[585,0,-1],[655,0,-1]],tags:[['82% sure',450,0,1],['Open',150,0,0]]},
-{n:'Wrong way',goal:'Make it seal the wrong door three times.',
- how:'The ghost follows the way you face. Face left, bluff, then turn and run right before it realises.',
- add:'The bluff, with only three to spend.',bonus:'Finish with a bluff left over.',
+{n:'Wrong way',goal:'Make it guard the wrong door three times.',
+ how:'The ghost follows the way you face. Turn away from the open exit, bluff, then run for it before the AI realises.',
+ add:'The bluff, with only four to spend.',bonus:'Finish with a bluff left over.',
  b:1,x:0,ex:[['lift',150,1],['stairs',600,1]],me:[330,600,1],ghost:[[330,150,1]],seal:[[150,1]],tags:[['Bluffed',150,1,1],['Real exit',600,1,0]]},
 {n:'Lights out',goal:'Vanish until its best guess drops below 40%.',
  how:'Cut the power, then hide. The longer it cannot see you, the more its ghosts split up and the weaker each guess gets.',
@@ -93,8 +93,8 @@ function base(l,p,s){const c=document.createElement('canvas');c.width=VW*s;c.hei
 function walk(c,[a,b,f],t,look,coat,alpha=1){const k=calm?1:Math.min(1,t/2.6),x=a+(b-a)*k;c.save();c.globalAlpha=alpha;c.translate(x,floorY(f));Art.person(c,look,coat,{t,moving:k<1,dir:Math.sign(b-a)||1});c.restore()}
 function draw(cv,l,time){
  const w=cv.clientWidth,d=Math.min(2,devicePixelRatio||1),s=w*d/VW;if(!w)return;
- if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(w*d*388/700);cv.b=[base(l,REAL,s),base(l,DREAM,s)]}
- const c=cv.getContext('2d'),t=calm?9:time%5,h=cv.height,ty=H-10-floorY(l.b);
+ if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(w*d*300/700);cv.b=[base(l,REAL,s),base(l,DREAM,s)]}
+ const c=cv.getContext('2d'),t=calm?9:time%5,h=388*s,ty=H-10-floorY(l.b);
  c.setTransform(1,0,0,1,0,0);c.drawImage(cv.b[0],0,0);c.setTransform(1,0,0,-1,0,h);c.drawImage(cv.b[1],0,0);
  // the real half
  const real=()=>{
@@ -118,7 +118,7 @@ function draw(cv,l,time){
  for(const [text,x,f,half,dy] of l.tags){const tw=c.measureText(text).width+px,yy=floorY(f)+ty,X=Math.max(tw/2+4,Math.min(cv.width-tw/2-4,(x-l.x)*s)),Y=half?h-(yy+(dy||-84))*s:Math.max(px,(yy+(dy||-84))*s);
   c.fillStyle=half!==(l.swap?0:1)?'#ffe14a':'#ff6a72';Art.rect(c,X-tw/2,Y-px*.75,tw,px*1.5,5*s);c.fill();c.fillStyle='#1c0408';c.fillText(text,X,Y)}
  if(l.score){const r=11*s;[...l.score.padEnd(8,'.')].forEach((k,i)=>{const X=(VW/2-126+i*36)*s,Y=26*s;c.beginPath();c.arc(X,Y,r,0,7);c.fillStyle=k==='x'?'#ffe14a':k==='o'?'#ff6a72':'#0d2f86';c.fill();c.strokeStyle='#fff';c.lineWidth=2*s;c.stroke()})}
- c.fillStyle='#fff';c.fillRect(0,h/2-1.5*d,cv.width,3*d);
+ c.fillStyle='#fff';c.fillRect(0,H*s-1.5*d,cv.width,3*d);
 }
 const cvs=[...document.querySelectorAll('canvas')],seen=new Set();
 const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target)));

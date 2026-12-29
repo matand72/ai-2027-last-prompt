@@ -8,8 +8,9 @@ const optionsOn = (w, floor, goal) => w.exits.filter(e => e.low === floor || e.l
 test('every layout is complete and nothing overlaps', () => {
   for (let i = 0; i < 2000; i++) {
     const w = World.build();
-    assert.equal(w.exits.length, 9);
-    for (let f = 0; f < 4; f++) {
+    assert.equal(w.exits.length, 18);
+    assert.equal(w.stations[3].floor, World.FLOORS - 1);
+    for (let f = 0; f < World.FLOORS; f++) {
       const xs = [...w.exits.filter(e => e.low === f || e.low === f - 1), ...w.stations.filter(s => s.floor === f), ...w.lockers.filter(l => l.floor === f)].map(o => o.x);
       assert.ok(xs.every(Number.isFinite));
       assert.equal(new Set(xs).size, xs.length);
@@ -38,4 +39,29 @@ test('predictable choices help the AI and surprises hurt it', () => {
   const o = [{ dir: 1 }, { dir: 1 }, { dir: 1 }];
   assert.ok(insight(o, [0.8, 0.1, 0.1], 0) > 0);
   assert.ok(insight(o, [0.8, 0.1, 0.1], 1) < 0);
+});
+
+const { LEVELS } = require('../src/levels.js');
+test('levels keep their fixed ground-floor exits', () => {
+  for (const l of LEVELS) for (let i = 0; i < 300; i++) {
+    const w = World.build(Math.random, l.exits);
+    assert.deepEqual(w.exits.slice(0, 3).map(e => [e.type, e.x]), l.exits);
+    assert.equal(w.exits.length, 18);
+    assert.ok(w.exits.every(e => Number.isFinite(e.x)));
+  }
+});
+
+test('level 2: any exit can become a habit in a fair number of rounds', () => {
+  const l = LEVELS[1];
+  for (let pick = 0; pick < 3; pick++) {
+    const m = new Model(), o = l.exits.map(([type, x]) => ({ type, x, dir: 1, toward: true }));
+    const at = {};
+    for (let r = 0; r < 12; r++) {
+      const p = m.predict(o, l.start, World.W);
+      for (const k of [l.sure, l.verySure]) if (p[pick] >= k && !(k in at)) at[k] = r;
+      m.learn(o, pick, l.start, World.W);
+    }
+    console.log(l.exits[pick][0], JSON.stringify(at));
+    assert.ok(at[l.sure] >= 2 && at[l.sure] <= 5 && at[l.verySure] <= 7);
+  }
 });

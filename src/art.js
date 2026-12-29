@@ -45,15 +45,17 @@
   }
 
   function drone(c, d, t, stunned) {
-    c.save(); c.translate(d.x, floorY(d.floor) - 40 + Math.sin(t * 3 + d.floor) * 3);
-    if (stunned) c.rotate(Math.sin(t * 25) * 0.15);
+    const fall = d.fall || 0; // 0 flying, 1 wrecked on the floor
+    c.save(); c.translate(d.x, floorY(d.floor) - 40 + (d.dead ? fall * fall * 31 : Math.sin(t * 3 + d.floor) * 3));
+    if (d.dead) { c.rotate(fall * 0.45); c.globalAlpha = 1 - fall * 0.35; }
+    else if (stunned) c.rotate(Math.sin(t * 25) * 0.15);
     c.scale(d.dir, 1);
     c.fillStyle = '#0a1230'; rect(c, -20, -10, 38, 20, 9); c.fill();
     c.fillStyle = '#e8eefc'; rect(c, -18, -9, 30, 11, 6); c.fill();
-    c.fillStyle = stunned ? '#6f97ee' : d.see > 0.3 ? '#ff3344' : '#ff6a72'; dot(c, 12, 0, 6);
+    c.fillStyle = stunned || d.dead ? '#6f97ee' : d.see > 0.3 ? '#ff3344' : '#ff6a72'; dot(c, 12, 0, 6);
     c.fillStyle = '#fff'; dot(c, 14, -2, 2);
     c.strokeStyle = '#e8eefc'; c.lineWidth = 3; line(c, -12, -11, -12, -17); line(c, 4, -11, 4, -17);
-    const r = 9 + Math.sin(t * 60) * 3; line(c, -12 - r, -17, -12 + r, -17); line(c, 4 - r, -17, 4 + r, -17);
+    const r = d.dead ? 5 : 9 + Math.sin(t * 60) * 3; line(c, -12 - r, -17, -12 + r, -17); line(c, 4 - r, -17, 4 + r, -17);
     c.restore();
   }
 
@@ -66,13 +68,13 @@
     for (const x of [180, 560, 1080]) { rect(c, x, 8, 90, 14, 3); c.stroke(); line(c, x + 30, 8, x + 30, 22); line(c, x + 60, 8, x + 60, 22); }
     line(c, 860, 22, 860, 0);
     for (let f = 0; f < FLOORS; f++) {
-      const y = floorY(f), top = y - FLOOR_H;
+      const y = floorY(f), top = y - FLOOR_H, theme = [0, 1, 2, 3, 1, 2, 3][f];
       if (f % 2) { c.fillStyle = p.wall2; c.fillRect(0, top, W, FLOOR_H); }
       c.strokeStyle = p.dim; c.lineWidth = 1.5; c.fillStyle = p.solid;
-      if (f === 0) for (let x = 75; x < W; x += 150) { rect(c, x - 16, y - 40, 32, 40, 3); c.fill(); c.stroke(); line(c, x - 10, y - 30, x + 10, y - 30); line(c, x - 10, y - 24, x + 10, y - 24); c.beginPath(); c.arc(x, y - 11, 6, 0, 7); c.stroke(); }
-      if (f === 1) for (let x = 75; x < W; x += 150) { line(c, x - 26, y, x - 26, y - 20, x + 26, y - 20, x + 26, y); rect(c, x - 12, y - 40, 24, 15, 2); c.fill(); c.stroke(); line(c, x, y - 25, x, y - 20); }
-      if (f === 2) { line(c, 0, top + 14, W, top + 14); line(c, 0, top + 21, W, top + 21); for (let x = 75; x < W; x += 150) { c.beginPath(); c.arc(x, y - 32, 19, 0, 7); c.fill(); c.stroke(); for (let a = 0; a < 3; a++) line(c, x, y - 32, x + 17 * Math.cos(a * 2.1), y - 32 + 17 * Math.sin(a * 2.1)); line(c, x, y - 51, x, top + 21); } }
-      if (f === 3) for (let x = 75; x < W; x += 150) for (const d of [-20, 2]) { rect(c, x + d, y - 58, 19, 58, 2); c.fill(); c.stroke(); for (let k = 0; k < 6; k++) line(c, x + d + 4, y - 51 + k * 9, x + d + 15, y - 51 + k * 9); }
+      if (theme === 0) for (let x = 75; x < W; x += 150) { rect(c, x - 16, y - 40, 32, 40, 3); c.fill(); c.stroke(); line(c, x - 10, y - 30, x + 10, y - 30); line(c, x - 10, y - 24, x + 10, y - 24); c.beginPath(); c.arc(x, y - 11, 6, 0, 7); c.stroke(); }
+      if (theme === 1) for (let x = 75; x < W; x += 150) { line(c, x - 26, y, x - 26, y - 20, x + 26, y - 20, x + 26, y); rect(c, x - 12, y - 40, 24, 15, 2); c.fill(); c.stroke(); line(c, x, y - 25, x, y - 20); }
+      if (theme === 2) { line(c, 0, top + 14, W, top + 14); line(c, 0, top + 21, W, top + 21); for (let x = 75; x < W; x += 150) { c.beginPath(); c.arc(x, y - 32, 19, 0, 7); c.fill(); c.stroke(); for (let a = 0; a < 3; a++) line(c, x, y - 32, x + 17 * Math.cos(a * 2.1), y - 32 + 17 * Math.sin(a * 2.1)); line(c, x, y - 51, x, top + 21); } }
+      if (theme === 3) for (let x = 75; x < W; x += 150) for (const d of [-20, 2]) { rect(c, x + d, y - 58, 19, 58, 2); c.fill(); c.stroke(); for (let k = 0; k < 6; k++) line(c, x + d + 4, y - 51 + k * 9, x + d + 15, y - 51 + k * 9); }
       c.fillStyle = p.line; c.fillRect(0, y, W, 4);
     }
     c.fillRect(-2, floorY(FLOORS), 4, FLOORS * FLOOR_H + 4); c.fillRect(W - 2, floorY(FLOORS), 4, FLOORS * FLOOR_H + 4); c.fillRect(-2, floorY(FLOORS) - 2, W + 4, 4);
