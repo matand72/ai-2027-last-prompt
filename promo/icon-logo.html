@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><title>Icon and logo</title>
 <!-- Draws the favicon (#icon) and the logo (#logo), both with a transparent background. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
-<style>body{margin:0}canvas{display:block}</style><canvas id="icon" width="256" height="256"></canvas><canvas id="logo" width="1500" height="760"></canvas>
+<style>body{margin:0}canvas{display:block}</style><canvas id="icon" width="256" height="256"></canvas><canvas id="logo" width="2200" height="460"></canvas>
 <script src="../src/world.js"></script><script src="../src/art.js"></script>
 <script>
 // The player above, the AI's guess below.
@@ -12,7 +12,8 @@
   half(0, false, () => Art.person(c, Art.LOOKS[0], '#ffe14a', { t: 0.4, dir: 1 })); half(128, true, () => Art.person(c, { ...Art.LOOKS[0], skin: '#ffd0cc', hair: '#ff3f50' }, '#ff5a66', { t: 0.4, dir: 1 }));
   c.fillStyle = '#2c1838'; c.fillRect(0, 122, 256, 12); }
 document.fonts.load('700 40px "Barlow Condensed"').finally(() => {
-  const c = document.getElementById('logo').getContext('2d'); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  c.shadowColor = '#1a0a1ecc'; c.shadowBlur = 26; c.fillStyle = '#fff6dc'; c.font = '700 470px "Barlow Condensed"'; c.fillText('AI 2027', 750, 400);
-  c.fillStyle = '#ffe14a'; c.font = '700 268px "Barlow Condensed"'; c.fillText('Last Prompt', 750, 660); document.title = 'ready'; });
+  // One wide line, with a dark outline so it reads on white as well as on black.
+  const c = document.getElementById('logo').getContext('2d'); c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.font = '700 300px "Barlow Condensed"';
+  const x2 = 60 + c.measureText('AI 2027').width + 70, words = [['AI 2027', 60, '#fff6dc'], ['Last Prompt', x2, '#ffe14a']];
+  c.strokeStyle = '#2c1838'; c.lineWidth = 44; for (const [t, x] of words) c.strokeText(t, x, 320); for (const [t, x, f] of words) { c.fillStyle = f; c.fillText(t, x, 320); } document.title = 'ready'; });
 </script></html>
