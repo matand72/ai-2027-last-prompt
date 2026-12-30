@@ -52,7 +52,11 @@ Touch buttons appear on phones and tablets.
 
 ## How the AI works
 
-`src/model.js` is a small model that really learns, inside the browser. It scores each exit on things like distance, exit type and your last route, turns the scores into odds, and adjusts after each choice you make. Its memory is kept in your browser between games; you can wipe it from the menu.
+`src/model.js` is a small model that really learns, inside the browser. It scores each exit on things like distance, exit type and your last route, turns the scores into odds, and adjusts after each choice you make. It also notices patterns over three routes in a row.
+
+It has one memory for the whole game. It learns from every level where you choose your own route. Levels 1 to 3 teach the game, so it plays them fresh. From level 4 it brings along more and more of what it knows about you, and from level 12 it uses everything. The boss also remembers how you dodge. The memory is kept in your browser; you can wipe it from the menu.
+
+Some say there is a door that exists only in the reflection.
 
 ## Music
 

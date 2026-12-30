@@ -73,14 +73,14 @@ kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background
 @media(max-width:620px){#pad button{font-size:14px}.stats{grid-column:1/-1;justify-content:space-between}#hud{grid-template-columns:minmax(0,1fr)}.si{flex-wrap:nowrap}
 #menu{top:auto;max-height:78%;padding:18px 16px 0}h1{font-size:36px}}
 
-#console{background:#1d0f28;box-shadow:0 0 0 2px #c98aa0}
+#console,#secret{background:#1d0f28;box-shadow:0 0 0 2px #c98aa0}
 #cFrame{font:600 20px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--sun)}
 #cLeads{margin:0 0 14px;padding-left:20px}
 #cLeads li{margin-bottom:6px}
 #console label{display:block;font-weight:600;margin-bottom:6px}
-#cText{width:100%;min-height:48px;padding:0 12px;border:2px solid #c98aa0;border-radius:6px;background:#3b2149;color:#fff;font:600 17px/1 ui-monospace,Menlo,Consolas,monospace}
-#cText:focus{outline:3px solid var(--sun);outline-offset:1px}
-#cReply{min-height:24px;margin:10px 0;color:#ffb0b4}
+#cText,#sText{width:100%;min-height:48px;padding:0 12px;border:2px solid #c98aa0;border-radius:6px;background:#3b2149;color:#fff;font:600 17px/1 ui-monospace,Menlo,Consolas,monospace}
+#cText:focus,#sText:focus{outline:3px solid var(--sun);outline-offset:1px}
+#cReply,#sReply{min-height:24px;margin:10px 0;color:#ffb0b4}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 
 /* Buttons in a message are always in view, however long the text is. */
@@ -89,7 +89,7 @@ kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background
 /* A phone held sideways: one row at the top, buttons over the game under the thumbs, messages in two columns. */
 @media(orientation:landscape) and (max-height:520px){
   #app{position:relative}
-  #hud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);min-height:44px;gap:10px;padding:4px 12px}
+  #hud{grid-template-columns:minmax(0,1fr) auto auto;min-height:44px;gap:10px;padding:4px 12px}
   #goal{grid-column:2;grid-row:1;order:0;font-size:17px;max-width:44vw}
   .si{flex-wrap:nowrap;gap:6px}.si label{font-size:12px}.si progress{height:9px}.si b{font-size:13px}
   .stats button{min-height:36px}
@@ -106,3 +106,6 @@ kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background
   #dBtns{grid-column:2;grid-row:1/span 3;align-self:start;top:0;bottom:auto;margin:0;padding:0}
   #dBtns button{font-size:16px;padding:10px 12px}
 }
+@media(orientation:landscape) and (max-height:520px) and (max-width:740px){.si label{display:none}}
+h1{-webkit-user-select:none;user-select:none}
+.levels span{overflow-wrap:anywhere;hyphens:auto}

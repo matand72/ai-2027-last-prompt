@@ -8,6 +8,7 @@
 //   draw(c, g, A)  extra drawing in the building      note(g, h)     the sign above the ghost's door
 //   up(g, x)       takes over the up arrow             focus(g)       where the camera looks
 // x holds what a rule may do: toast, beep, sway (change the AI's strength), fooled, hurt, win, lose, ask.
+// forced: the level decides which door you must use, so the AI learns nothing about you from it.
 // ghost: 'none', 'race' (runs to its guess and seals it) or 'own' (moved by the rules).
 (function (root) {
   const node = typeof module !== 'undefined', Model = (node ? require('./model.js') : root.Rival).Model;
@@ -17,7 +18,7 @@
 
   const LATE = [
     {
-      id: 8, time: 'frost', name: 'Second guess', goal: 'Use the door it is surest of, three times.',
+      id: 8, forced: true, time: 'frost', name: 'Second guess', goal: 'Use the door it is surest of, three times.',
       how: 'It has noticed that you avoid the ghost. Now the ghost stands at the yellow door, and only moves if it believes you are dodging. Walk away from the yellow door to fake a dodge. When the ghost runs to cut you off, turn round and get there first.',
       bonus: 'finish within 20 seconds', start: 600, starts: [600, 900, 600], exits: [['stairs', 300], ['lift', 1200], ['vent', 1350]], lockers: [], drones: 0, ghost: 'own', fresh: true,
       win: 'You did the obvious thing, and it never saw it coming.',
@@ -40,7 +41,7 @@
       }
     },
     {
-      id: 9, time: 'dusk', name: 'Poisoned lesson', goal: 'Teach the AI a lie, then leave on the other side.',
+      id: 9, forced: true, time: 'dusk', name: 'Poisoned lesson', goal: 'Teach the AI a lie, then leave on the other side.',
       how: 'Every door is watched. At the data terminal you can record six seconds of false routine: walk to a door and stand there until the recording ends. The AI trains on it and rushes to that side of the building. For nine seconds, the doors on the other side are open.',
       bonus: 'get out with your first lie', start: 600, exits: [['stairs', 150], ['vent', 450], ['lift', 1350]], lockers: [[0, 600], [0, 900]], drones: 2, at: [250, 1150], ghost: 'own',
       win: 'It learned exactly what you wanted it to.',
@@ -54,7 +55,7 @@
             const i = g.options.findIndex(o => near(o.x, g.p.x)), path = g.rec.path; g.rec = null;
             if (i < 0) return x.toast('No door, no lesson. Record it again', true);
             // The lie is real training: the model repeats it until it believes it.
-            for (let n = 0; n < 60 && g.brain.predict(g.options, 750, 1500)[i] < 0.93; n++) g.brain.learn(g.options, i, 750, 1500);
+            for (let n = 0; n < 200 && g.brain.predict(g.options, 750, 1500)[i] < 0.93; n++) g.brain.learn(g.options, i, 750, 1500);
             g.probs = g.brain.predict(g.options, 750, 1500); g.sure = Math.max(...g.probs); g.lies++; g.step = 1;
             g.lie = { i, t: 0, path }; g.ghosts = [{ x: 750, i, sealed: false }]; for (const d of g.drones) d.home = g.options[i].x;
             x.fooled('It believes you. Run to the other side!');
@@ -71,7 +72,7 @@
       }
     },
     {
-      id: 10, time: 'mirror', name: 'Hall of mirrors', goal: 'Follow your own ghost through four doors, then betray it.',
+      id: 10, forced: true, time: 'mirror', name: 'Hall of mirrors', goal: 'Follow your own ghost through four doors, then betray it.',
       how: 'You are inside its prediction now, so left and right are swapped. Doors only open for the ghost. Go through the door it stands at before it closes again. At the fifth door, do the opposite.',
       bonus: 'never miss a door', start: 1000, starts: [1000, 500, 300, 1200, 600], exits: [['stairs', 150], ['lift', 750], ['vent', 1350]], lockers: [], drones: 0, ghost: 'own', fresh: true, mirrored: true, lives: true,
       win: 'You did what it expected for so long that it stopped looking.',
@@ -92,7 +93,7 @@
       }
     },
     {
-      id: 11, time: 'noon', name: 'Do not blink', goal: 'Reach the yellow door. Never move while the eye is open.',
+      id: 11, forced: true, time: 'noon', name: 'Do not blink', goal: 'Reach the yellow door. Never move while the eye is open.',
       how: 'One big camera watches the whole floor. It opens and closes. When it is open, it sees anything that moves, so stand still. A drone is on patrol too: hide in a locker if it comes while you are frozen.',
       bonus: 'do it without losing a life', start: 40, exits: [['vent', 600], ['lift', 1050], ['stairs', 1350]], lockers: [[0, 300], [0, 750], [0, 900]], drones: 1, at: [700], ghost: 'none',
       win: 'It looked straight at you, and saw furniture.',
@@ -119,7 +120,7 @@
       }
     },
     {
-      id: 12, time: 'twilight', name: 'Echoes', goal: 'Cross the floor four times without touching your past.',
+      id: 12, forced: true, time: 'twilight', name: 'Echoes', goal: 'Cross the floor four times without touching your past.',
       how: 'The AI replays every crossing you make. Your old selves walk the same floor again, a moment behind you or straight at you. If one touches you, you lose a life. Hide in a locker and let it pass.',
       bonus: 'never touch an echo', start: 40, starts: [40, 1460, 40, 1460], exits: [['stairs', 150], ['vent', 750], ['lift', 1350]], lockers: [[0, 300], [0, 600], [0, 900], [0, 1200]], drones: 0, ghost: 'none', lives: true,
       win: 'Four crossings, and not even you could stop you.',
@@ -158,7 +159,7 @@
       }
     },
     {
-      id: 14, time: 'golden', name: 'In character', goal: 'Walk the cleaner’s round from memory.',
+      id: 14, forced: true, time: 'golden', name: 'In character', goal: 'Walk the cleaner’s round from memory.',
       how: 'The AI knows the cleaner’s route by heart. Wear the cleaner’s jacket and use the same doors in the same order, and it will not look twice. Watch the round first, then repeat it. There are three rounds: three doors, then four, then five. A wrong door costs a life.',
       bonus: 'make no mistakes', start: 525, exits: [['stairs', 300], ['lift', 750], ['vent', 1200]], lockers: [], drones: 0, ghost: 'none', coat: '#8fa3c8', lives: true,
       win: 'It wished you a good evening.',
@@ -180,7 +181,7 @@
       }
     },
     {
-      id: 15, time: 'night', name: 'Pied piper', goal: 'Gather five drones and destroy them all with the EMP.',
+      id: 15, forced: true, time: 'night', name: 'Pied piper', goal: 'Gather five drones and destroy them all with the EMP.',
       how: 'These drones are blind, but they hear your footsteps and fly to the sound. If one touches you, you lose a life. Your EMP only reaches the ring around you. Make noise, hide in a locker, and wait until they crowd around it. Then step out and fire at once.',
       bonus: 'get all five with one blast', start: 750, exits: [['stairs', 450], ['lift', 1050], ['vent', 1350]], lockers: [[0, 600], [0, 900]], drones: 5, at: [90, 260, 1180, 1300, 1430], ghost: 'none', emps: 2, swarm: true,
       fail: { empty: ['Out of EMPs', 'Some of the drones are still listening.'] }, win: 'Five drones, and they all came when you called.',
@@ -212,7 +213,7 @@
     },
     {
       id: 16, time: 'aurora', name: 'It remembers', goal: 'Make seven route choices. Let it guess no more than two.',
-      how: 'Until now, the AI forgot you after every level. Not this time. It has been taking notes since you first walked in, and this guess is built on all of it. It writes its guess down in secret. Pause to read what it believes about you.',
+      how: 'The AI has been taking notes since you first walked in. This guess is built on all of it: every route you chose, in every level. It writes the guess down in secret. Pause to read what it believes about you, then be someone else.',
       bonus: 'let it guess only one, or none', start: 750, exits: [['stairs', 450], ['lift', 1050], ['vent', 1350]], choices: 7, allowed: 2, lockers: [], drones: 0, memory: true,
       win: 'Everything it knew about you was true. Yesterday.'
     },

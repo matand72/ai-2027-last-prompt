@@ -3,7 +3,7 @@
 // and every real choice nudges the weights (multinomial logistic regression).
 (function (root) {
   const TYPES = ['stairs', 'lift', 'vent'];
-  const START = { near: 1.4, goal: 1.6, same: 0, habit: 0, follow: 0, side: 0, stairs: 0, lift: 0, vent: 0 };
+  const START = { near: 1.4, goal: 1.6, same: 0, habit: 0, follow: 0, plan: 0, side: 0, stairs: 0, lift: 0, vent: 0 };
   const RATE = 0.7, KEEP = 0.99, FADE = 0.88;
 
   class Model {
@@ -11,7 +11,9 @@
       this.w = { ...START, ...(saved && saved.w) };
       this.count = { stairs: 0, lift: 0, vent: 0, ...(saved && saved.count) };
       this.pair = { ...(saved && saved.pair) };
+      this.trip = { ...(saved && saved.trip) }; // the last two routes, and what came next
       this.last = (saved && saved.last) || null;
+      this.before = (saved && saved.before) || null;
       this.lastSide = (saved && saved.lastSide) || 0;
       this.seen = (saved && saved.seen) || 0;
     }
@@ -21,12 +23,14 @@
       const total = TYPES.reduce((s, t) => s + this.count[t], 0);
       const row = TYPES.map(t => this.pair[this.last + '>' + t] || 0);
       const rowSum = row.reduce((a, b) => a + b, 0);
+      const plan = TYPES.map(t => this.trip[this.before + '>' + this.last + '>' + t] || 0), planSum = plan.reduce((a, b) => a + b, 0);
       return {
         near: 1 - Math.abs(o.x - from) / width,
         goal: o.toward ? 1 : 0,
         same: o.type === this.last ? 1 : 0,
         habit: total ? this.count[o.type] / total : 0,
         follow: rowSum ? row[TYPES.indexOf(o.type)] / rowSum : 0,
+        plan: planSum ? plan[TYPES.indexOf(o.type)] / planSum : 0,
         side: this.lastSide && Math.sign(o.x - from) === this.lastSide ? 1 : 0,
         stairs: +(o.type === 'stairs'), lift: +(o.type === 'lift'), vent: +(o.type === 'vent')
       };
@@ -52,6 +56,8 @@
       for (const t of TYPES) this.count[t] *= FADE;
       this.count[type]++;
       if (this.last) { const k = this.last + '>' + type; this.pair[k] = (this.pair[k] || 0) + 1; }
+      if (this.before) { const k = this.before + '>' + this.last + '>' + type; this.trip[k] = (this.trip[k] || 0) + 1; }
+      this.before = this.last;
       this.last = type;
       this.lastSide = Math.sign(x - from);
       this.seen++;
@@ -64,6 +70,7 @@
       add(w.near, 'You take the closest exit', 'You go the long way round');
       add(w.goal, 'You head straight for the target', 'You wander off course');
       add(w.same + w.follow / 2, 'You repeat your last route', 'You switch route every time');
+      if (w.plan > 0.4) add(w.plan * 1.5, 'You follow a pattern, even when you try not to', '');
       add(w.side, 'You keep going the same way', 'You double back');
       const fav = TYPES.map(t => [t, w[t]]).sort((a, b) => b[1] - a[1])[0];
       add(Math.max(0, fav[1]) * 1.5, { stairs: 'You trust the stairs', lift: 'You like the lift', vent: 'You hide in the vents' }[fav[0]], '');
@@ -71,8 +78,14 @@
     }
 
     save() {
-      const { w, count, pair, last, lastSide, seen } = this;
-      return { w, count, pair, last, lastSide, seen };
+      const { w, count, pair, trip, last, before, lastSide, seen } = this;
+      return { w, count, pair, trip, last, before, lastSide, seen };
+    }
+
+    // A copy that starts a level with part of what this one knows. share: 0 is nothing, 1 is everything.
+    recall(share) {
+      const w = {}; for (const k in START) w[k] = START[k] + (this.w[k] - START[k]) * share;
+      return new Model({ ...this.save(), w });
     }
   }
 

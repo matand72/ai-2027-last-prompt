@@ -133,3 +133,13 @@ test('later levels are numbered in order and can be played', () => {
     if (l.rules) assert.ok(l.rules.goal && (l.rules.exit || l.rules.floor), l.name);
   }
 });
+
+test('what it learned in earlier levels makes it better at guessing you', () => {
+  const o = [['stairs', 450], ['lift', 1050], ['vent', 1350]].map(([type, x]) => ({ type, x, dir: 1, toward: true })), ways = [1, 1, 2]; // lift, lift, vent
+  const teacher = new Model(); for (let r = 0; r < 40; r++) teacher.learn(o, ways[r % 3], 750, World.W);
+  const hits = m => { let n = 0; for (let r = 0; r < 9; r++) { const p = m.predict(o, 750, World.W), c = ways[(r + 1) % 3]; if (p[c] === Math.max(...p)) n++; m.learn(o, c, 750, World.W); } return n; };
+  const fresh = hits(new Model()), half = hits(teacher.recall(0.5)), full = hits(teacher.recall(1));
+  console.log(JSON.stringify({ fresh, half, full }));
+  assert.ok(full > fresh && half >= fresh);
+  assert.deepEqual(teacher.recall(0).w, new Model().w);
+});

@@ -1,6 +1,6 @@
 // Levels 1 to 7. All use the ground floor; levels 5 and 7 also use floors above.
-// time: the time of day, from Art.TIMES. lockers and stations are [floor, x]. In these levels the AI
-// starts fresh, so each one plays the same for everybody.
+// time: the time of day, from Art.TIMES. lockers and stations are [floor, x]. The AI plays
+// levels 1 to 3 fresh. After that it brings along what it learned about the player (see share in game.js).
 // exits: [type, x]. start: where the player stands at the start of each round.
 (function (root) {
   const LEVELS = [

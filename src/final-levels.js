@@ -1,6 +1,6 @@
 // Levels 18 to 20. They use the same `rules` as src/late-levels.js. Level 20 is the boss.
 (function (root) {
-  const node = typeof module !== 'undefined', Model = (node ? require('./model.js') : root.Rival).Model;
+  const node = typeof module !== 'undefined';
   const near = (a, b, r = 45) => Math.abs(a - b) < r, left = (n, of) => `${n} of ${of}`, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const mix = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
   const TERMINALS = [150, 450, 750, 1050, 1350];
@@ -38,7 +38,7 @@
     const done = rest => { if (!a.hit) x.sway(-1); b.n++; b.rest = rest; };
     if (!was) x.beep({ strike: 520, sweep: 200, gaze: 320, crash: 900 }[a.kind], a.kind === 'crash' ? 0.8 : 0.4, 'sawtooth', { strike: 900, sweep: 90, gaze: 900, crash: 60 }[a.kind]);
     if (a.kind === 'strike') {
-      if (was < a.warn && a.t >= a.warn) { g.shake = 0.25; x.beep(140, 0.35, 'sawtooth', 40); const d = p.x - a.x; if (Math.abs(d) > 40) b.brain.learn(a.options, d > 0 ? 1 : 0, a.x, 1500); }
+      if (was < a.warn && a.t >= a.warn) { g.shake = 0.25; x.beep(140, 0.35, 'sawtooth', 40); const d = p.x - a.x; if (Math.abs(d) > 40) b.brain.learn(a.options, d > 0 ? 1 : 0, a.x, 1500), x.dodges(b.brain); }
       if (a.t >= a.warn && a.t < a.warn + 0.28 && a.beams.some(q => near(q, p.x, SPOT))) hit();
       if (a.t > a.warn + 0.5) done(0.55);
     } else if (a.kind === 'sweep') {
@@ -89,7 +89,7 @@
 
   const FINAL = [
     {
-      id: 18, time: 'dawn', name: 'Which one is you?', goal: 'Get the real you through the yellow door, three times.',
+      id: 18, forced: true, time: 'dawn', name: 'Which one is you?', goal: 'Get the real you through the yellow door, three times.',
       how: 'The AI has filled the room with copies of you. They all move when you move, but each one gets something wrong: one is slow, one goes the wrong way, one is late, one stops. Work out which one obeys you perfectly. If you press the up arrow while only a copy stands at the door, you lose a life.',
       bonus: 'never be mistaken for a copy', start: 750, exits: [['stairs', 150], ['lift', 750], ['vent', 1350]], lockers: [], drones: 0, ghost: 'none', lives: true, hush: true,
       win: 'You always knew. It had to guess.',
@@ -121,7 +121,7 @@
       }
     },
     {
-      id: 19, time: 'twilight', name: 'Last backup', goal: 'Cut ten copies before three get out.',
+      id: 19, forced: true, time: 'twilight', name: 'Last backup', goal: 'Cut ten copies before three get out.',
       how: 'It knows it is losing, so it is copying itself out of the building. When a terminal lights up, run there and cut it before the bar is full. It starts each new copy where it thinks you cannot reach it in time. If three copies finish, it has escaped.',
       bonus: 'let nothing out', start: 750, exits: [['stairs', 300], ['lift', 900], ['vent', 1200]], lockers: [], drones: 0, ghost: 'none',
       fail: { escaped: ['It got out', 'Three copies of it are somewhere else now. You cannot cut them all.'] }, win: 'Every copy is cut. There is only one of it left, and it is upstairs.',
@@ -143,13 +143,13 @@
       }
     },
     {
-      id: 20, time: 'eclipse', name: 'Superintelligence', goal: 'Defeat the AI. Strike its core three times.',
-      how: 'This is all of it. It fires one beam where you stand and one where it expects you to dodge, so keep changing your mind. When a red wall comes, hide in a locker. When the eye opens wide, stand still. After a few attacks it overheats and its core drops into the room. Run there and strike.',
+      id: 20, forced: true, time: 'eclipse', name: 'Superintelligence', goal: 'Defeat the AI. Strike its core three times.',
+      how: 'This is all of it. It fires one beam where you stand and one where it expects you to dodge, and it remembers your dodges from one fight to the next. When a red wall comes, hide in a locker. When the eye opens wide, stand still. After a few attacks it overheats and its core drops into the room. Run there and strike.',
       controls: ['Strike the core: press E next to it', 'You have five lives'], touch: ['Strike the core: tap Act next to it', 'You have five lives'],
       bonus: 'win without losing a life', start: 750, exits: [['stairs', 300], ['lift', 900], ['vent', 1200]], lockers: [[0, 150], [0, 450], [0, 750], [0, 1050], [0, 1350]], drones: 0, ghost: 'none', lives: true, sky: 440,
       win: 'It is over.',
       rules: {
-        setup(g) { g.lives = 5; g.boss = { hp: 3, n: 0, t: 0, rest: 1.6, look: 750, hurt: 0, cracks: 0, brain: new Model(), act: null }; },
+        setup(g, x) { g.lives = 5; g.boss = { hp: 3, n: 0, t: 0, rest: 1.6, look: 750, hurt: 0, cracks: 0, brain: x.dodges(), act: null }; },
         tick: bossTick, draw: bossDraw, shut: () => 'Sealed. There is only one way to end this', exit() {},
         act(g, x) {
           const b = g.boss; if (b.dying || b.rest > 0 || b.act?.kind !== 'crash' || !near(b.act.x, g.p.x, 48)) return null;

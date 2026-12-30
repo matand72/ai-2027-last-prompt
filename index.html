@@ -26,7 +26,7 @@
     <canvas id="view" aria-label="Game view: the building above, the AI's prediction mirrored below"></canvas>
     <p id="toast" role="status"></p>
     <section id="menu" class="panel">
-      <h1>AI 2027: Last Prompt</h1>
+      <h1 id="title">AI 2027: Last Prompt</h1>
       <p>It is 2027, and an AI is hours from superintelligence. Break in and stop it. It is learning your habits: the red ghost walks where it thinks you will go.</p>
       <fieldset><legend>Level</legend><div id="levels" class="levels"></div></fieldset>
       <fieldset><legend>Your avatar</legend><div id="looks" class="looks"></div></fieldset>
@@ -48,6 +48,13 @@
       <input id="cText" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send">
       <p id="cReply" role="status"></p>
       <div class="row"><button class="go" type="submit">Send prompt</button><button id="cBack" type="button">Step away</button></div>
+    </form>
+    <form id="secret" class="panel mid" role="dialog" aria-modal="true" aria-labelledby="sTitle" autocomplete="off" hidden>
+      <h2 id="sTitle"></h2>
+      <p id="sFrame"></p>
+      <input id="sText" type="text" aria-labelledby="sFrame" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <p id="sReply" role="status"></p>
+      <div class="row"><button class="go" type="submit">Knock</button><button id="sBack" type="button">Step away</button></div>
     </form>
   </main>
   <nav id="pad" aria-label="Touch controls" hidden>

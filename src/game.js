@@ -21,9 +21,13 @@
     set(k, v) { try { localStorage.setItem('mirror.' + k, JSON.stringify(v)); } catch { /* storage blocked: play on */ } }
   };
   let model = new Model(store.get('model'));
-  let shadow = new Model(store.get('shadow')); // learns from every choice in every level, for levels 16 and 17
+  // One memory for the whole game. It learns from every free choice of route, in every level.
+  // The first three levels teach the game, so the AI plays them fresh. After that it brings along
+  // more and more of what it knows, until it uses all of it from level 12.
+  const share = l => l.id < 4 || l.fresh ? 0 : l.memory ? 1 : Math.min(1, (l.id - 2) / 10);
+  const free = l => !l || !l.forced; // some levels decide which door you must use: nothing to learn there
   const progress = store.get('levels') || {}; // level id -> 1 done, 2 done with bonus
-  const unlocked = l => l.id === 1 || !!progress[l.id - 1];
+  const unlocked = l => l.id === 1 || !!store.get('all') || !!progress[l.id - 1];
   const pick = { level: 1, look: LOOKS[0].id, coat: COATS[0], role: ROLES[0].id, muted: false, ...store.get('pick') };
 
   // Each level has its own time of day. In the full heist night falls as the systems go down.
@@ -66,7 +70,7 @@
     const level = Levels.find(l => l.id === pick.level) || null;
     const role = ROLES.find(r => r.id === pick.role) || ROLES[0];
     g = {
-      level, brain: !level ? model : level.memory ? shadow : new Model(), round: 0, downed: 0, emps: level ? 1 : 2, wave: null, fooled: 0, seen: false, hold: !!level,
+      level, brain: !level || level.memory ? model : share(level) ? model.recall(share(level)) : new Model(), round: 0, downed: 0, emps: level ? 1 : 2, wave: null, fooled: 0, seen: false, hold: !!level,
       world: World.build(Math.random, level && level.exits), role, look: LOOKS.find(l => l.id === pick.look) || LOOKS[0],
       p: { x: level ? level.start : 40, floor: 0, dir: 1, moving: false, hidden: false, safe: 1.5, climb: null },
       step: 0, si: 30, lives: 3, bluffs: level && level.bluffs ? level.bluffs + (role.bluffs ? 2 : 0) : role.bluffs || 3, t: 0, clock: 0, work: 0,
@@ -94,7 +98,7 @@
     }
     const drones = level ? level.drones ?? (level.sure ? 3 : 1) : FLOORS;
     for (let i = 0; i < drones; i++) { const f = level ? (level.floors ? i : 0) : i; g.drones.push({ floor: f, x: f ? 300 + Math.random() * 900 : 1100, dir: -1, home: 750, off: 0, dead: false, fall: 0, see: 0, turn: 0 }); }
-    layers = null; if (level && level.rules) level.rules.setup?.(g);
+    layers = null; if (level && level.rules) level.rules.setup?.(g, can);
     if (level) return newRound();
     visit();
   }
@@ -142,6 +146,8 @@
 
   // What the rules of a later level may do.
   const can = {
+    // How the player dodges the boss, kept between fights.
+    dodges(brain) { if (brain) store.set('dodge', brain.save()); return brain || new Model(store.get('dodge')); },
     toast: (...a) => toast(...a), beep, sway: v => addSI(v), win: () => levelWon(), lose: kind => end(kind),
     ask: (title, text, buttons) => dialog(title, text, buttons),
     fooled(text) { pop(); toast(text); },
@@ -259,8 +265,9 @@
     const o = g.options[i], v = insight(g.options, g.probs, i);
     const guessed = g.probs.indexOf(Math.max(...g.probs)) === i;
     g.guesses++; if (guessed) g.hits++;
-    g.brain.learn(g.options, i, g.from, W); if (!g.level) store.set('model', model.save());
-    if (g.brain !== shadow) shadow.learn(g.options, i, g.from, W); store.set('shadow', shadow.save());
+    g.brain.learn(g.options, i, g.from, W);
+    if (g.brain !== model && free(g.level)) model.learn(g.options, i, g.from, W);
+    store.set('model', model.save());
     g.p.climb = { e: g.exits[i], dir: o.dir, t: 0, len: TRAVEL[o.type] / (g.role.climb || 1) };
     g.p.x = o.x; g.work = 0;
     if (g.level && !g.level.roam && !g.level.up) return levelExit(i, guessed);
@@ -331,6 +338,7 @@
       p.moving = !!move; if (move) { p.dir = move; p.x = clamp(p.x + move * 215 * (g.role.speed || 1) * dt, 16, W - 16); }
       return;
     }
+    knock(dt); if (mode !== 'play') return;
     if (!g.level || !g.level.calm) addSI(dt * 0.35); if (mode !== 'play') return;
     p.safe = Math.max(0, p.safe - dt); g.stun = Math.max(0, g.stun - dt); g.shake = Math.max(0, g.shake - dt);
 
@@ -424,6 +432,7 @@
     if (mode !== 'play') return;
     if (g.hold && k !== 'bluff') { if (k !== 'act' && k !== 'emp') g.hold = false; return; }
     if (g.teach && (k === 'emp' || k === 'act')) return;
+    if (k === 'down' && g.level && g.level.id === 1 && Math.abs(g.p.x - DOOR) < 22) return;
     if ((k === 'up' || k === 'down') && !g.p.climb && !g.p.hidden) {
       if (k === 'up' && g.level?.rules?.up?.(g, can)) return;
       const c = context();
@@ -515,7 +524,7 @@
   function showMenu() {
     buildLevels(); newGame(); mode = 'menu'; $('menu').hidden = false; $('hud').hidden = $('pad').hidden = true;
     const m = $('memory'); m.textContent = model.seen ? `The AI remembers ${model.seen} of your choices.` : 'The AI has never seen you play.';
-    if (model.seen) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Wipe its memory'; b.onclick = () => { model = new Model(); shadow = new Model(); store.set('model', null); store.set('shadow', null); showMenu(); }; m.append(b); }
+    if (model.seen) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Wipe its memory'; b.onclick = () => { model = new Model(); store.set('model', null); store.set('dodge', null); showMenu(); }; m.append(b); }
   }
   function start() {
     wake();
@@ -524,9 +533,46 @@
     off('.for-si', !!(l && l.calm)); off('.for-bluff', !!l && !l.bluffs); off('.for-emp', !!l && (!g.emps || !g.drones.length)); off('.for-drones', !!l && !g.drones.length && !l.lives);
     off('.for-act', !!l && !g.drones.length && !g.world.stations.some(s => s.id !== 'core') && !g.world.lockers.some(k => !k.floor));
     document.activeElement?.blur(); clearTimeout(toastTimer); $('toast').className = '';
-    if (g.level) dialog(`Level ${g.level.id}: ${g.level.name}`, `${g.level.goal} ${g.level.how}`, [['Start', resume], ['Back to menu', showMenu]], (coarse ? l.touch : l.controls)?.map(text => ({ text })));
+    if (g.level) dialog(`Level ${g.level.id}: ${g.level.name}`, `${g.level.goal} ${g.level.how}`, [['Start', resume], ['Back to menu', showMenu]], [...((coarse ? l.touch : l.controls) || []).map(text => ({ text })), ...knows(l)]);
     else toast('Red shows where it expects you. Go another way.');
   }
+
+  // What the AI brings into a level, shown before it starts.
+  function knows(l) {
+    if (!share(l) || l.forced || model.seen < 4) return [];
+    return [{ text: `It has watched ${model.seen} of your choices and brings ${Math.round(share(l) * 100)}% of what it learned:` }, ...model.beliefs().slice(0, 2)];
+  }
+
+  // ---------- the secret door ----------
+  // It exists only in the reflection, on level 1. Behind it, every level is open.
+  const DOOR = 862;
+  let ask = null;
+  function secret(title, text, check) {
+    ask = check; mode = 'secret'; for (const k in keys) keys[k] = false; $('toast').className = '';
+    $('sTitle').textContent = title; $('sFrame').textContent = text; $('sReply').textContent = ''; $('sText').value = ''; $('secret').hidden = false; $('sText').focus();
+  }
+  function knock(dt) {
+    const at = g.level && g.level.id === 1 && !g.p.climb && Math.abs(g.p.x - DOOR) < 22 && keys.down;
+    g.knock = clamp((g.knock || 0) + (at ? dt / 3 : -dt), 0, 1);
+    if (g.knock < 1) return;
+    g.knock = 0; beep(220, 1.2, 'triangle', 55);
+    const code = g.options.map(o => o).sort((a, b) => a.x - b.x).map(o => Math.round(g.probs[g.options.indexOf(o)] * 100)).join('');
+    secret('The door behind the mirror', 'This door is not in the building. It asks: what does the AI think of the three doors, from left to right?', t => t.replace(/\D/g, '') === code);
+  }
+  const KEY = 'bf831803d026afa9c261683f40eef8ffa1b0f1155d8e3dd15a9dbeeca1b5ccdd';
+  const isKey = async t => { try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim().toLowerCase())); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('') === KEY; } catch { return false; } };
+  function openAll() { store.set('all', 1); $('secret').hidden = true; [392, 523, 659, 784].forEach((f, i) => setTimeout(beep, i * 120, f, 0.5, 'triangle')); dialog('Every level is open', 'You can now start any level from the menu.', [['Choose a level', showMenu]]); }
+  $('secret').addEventListener('submit', async e => {
+    e.preventDefault(); const text = $('sText').value; if (mode !== 'secret' || !text.trim()) return;
+    if (await ask(text)) return openAll();
+    beep(180, 0.3, 'sawtooth', 90); $('sReply').textContent = 'Nothing happens.'; $('sText').select();
+  });
+  const leaveDoor = () => { $('secret').hidden = true; mode = $('menu').hidden ? 'play' : 'menu'; };
+  $('sBack').onclick = leaveDoor;
+  $('secret').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); leaveDoor(); } });
+  // The other way in: tap the title seven times and enter the master key.
+  let taps = 0, tapAt = 0;
+  $('title').addEventListener('click', () => { const now = performance.now(); taps = now - tapAt < 700 ? taps + 1 : 1; tapAt = now; if (taps === 7) { taps = 0; secret('Master key', 'Enter the key.', isKey); } });
 
   function buildLevels() {
     const all = [...Levels.map(l => ({ ...l, open: unlocked(l) })), { id: 0, name: 'Full heist', open: true }];
@@ -706,6 +752,11 @@
     clip(); c.setTransform(S, 0, 0, -S, ox, flip);
     for (const s of g.world.stations) Art.station(c, s, DREAM, g.words ? !s.done : s === goal, now);
     const y = floorY(g.p.floor);
+    if (g.level && g.level.id === 1 && mode !== 'menu') {
+      // A door with nothing above it. Faint until someone knocks.
+      const k = g.knock || 0; c.globalAlpha = 0.13 + 0.07 * Math.sin(now * 1.7) + 0.8 * k; c.strokeStyle = '#ffd0cc'; c.lineWidth = 3; Art.rect(c, DOOR - 17, y - 62, 34, 62, [17, 17, 0, 0]); c.stroke();
+      c.fillStyle = '#ffd0cc'; Art.dot(c, DOOR + 9, y - 28, 2.5); c.globalAlpha = 0.6 * k; Art.rect(c, DOOR - 17, y - 62, 34, 62, [17, 17, 0, 0]); c.fill(); c.globalAlpha = 1;
+    }
     if (g.disguise) { c.save(); c.translate(g.npc.x, floorY(0)); Art.ghost(c, g.look, { t, moving: g.npc.wait <= 0 && !calm && mode === 'play', dir: g.npc.dir }); c.restore(); }
     if (!g.p.climb) for (const h of g.ghosts) {
       const to = g.options[h.i].x, conf = g.probs[h.i];
