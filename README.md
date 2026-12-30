@@ -1,5 +1,9 @@
 # AI 2027: Last Prompt
 
+[![A person on a jetty at dusk. Their red reflection runs the other way.](promo/cover-wide.png)](https://matand72.github.io/ai-2027-last-prompt/)
+
+**[Play it in your browser](https://matand72.github.io/ai-2027-last-prompt/)**
+
 A 2D browser stealth game: humans against an AI on its way to superintelligence.
 
 Choose an avatar, break into the data center, shut down three systems and reach the core. The building stands against a landscape whose light changes from dawn in level 1 to night in level 7. The red reflection in the water below mirrors the floor you are on and shows what the AI expects: a ghost of you, walking to the exit it thinks you will take. The ghost also walks beside you in the building. Floors stay dark until you first reach them. If the ghost gets there first, that exit is sealed.
