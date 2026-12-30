@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Cover art</title>
+<!-- Draws the cover with the game's own art. Open with ?w=1280&h=640 and take a screenshot of the canvas. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<style>body{margin:0;background:#000}canvas{display:block}</style><canvas></canvas>
+<script src="../src/world.js"></script><script src="../src/art.js"></script>
+<script>
+const q = new URLSearchParams(location.search), w = +q.get('w') || 1280, h = +q.get('h') || 640, tall = w / h < 1.5;
+const cv = document.querySelector('canvas'), dpr = devicePixelRatio; cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px';
+const c = cv.getContext('2d'), { TIMES, LOOKS, fade } = Art;
+const sea = h * (tall ? 0.6 : 0.56), px = w * (tall ? 0.66 : 0.73), size = h * (tall ? 0.0053 : 0.006);
+const p = { ...TIMES.dusk, sunAt: [px / w, (sea - size * 40) / sea] }, coat = '#ffe14a', look = LOOKS[0];
+const sheet = (d, pal, H) => { const s = document.createElement('canvas'); s.width = w * dpr; s.height = H * dpr; Art.vista(s.getContext('2d'), s.width, s.height, pal, d); return s; };
+function paint() {
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (let d = 0; d < 4; d++) c.drawImage(sheet(d, d === 2 ? { ...p, moon: true } : p, sea), 0, 0, w, sea);
+  // a big low sun right behind the player
+  const sy = sea - size * 36, r = size * 34, halo = c.createRadialGradient(px, sy, r * 0.9, px, sy, r * 2.4);
+  halo.addColorStop(0, '#fff1cfcc'); halo.addColorStop(1, '#fff1cf00'); c.fillStyle = halo; c.fillRect(0, 0, w, sea); c.fillStyle = '#fff6dc'; Art.dot(c, px, sy, r);
+  // water: the AI's red world
+  c.fillStyle = fade(c, 0, sea, 0, h, '#b23a50', '#2c0b1f'); c.fillRect(0, sea, w, h - sea);
+  c.save(); c.beginPath(); c.rect(0, sea, w, h - sea); c.clip(); c.globalAlpha = 0.5;
+  const red = { ...Art.DREAM, sun: '#ff9a8a', sunAt: [px / w, 0.5] };
+  for (let d = 1; d < 4; d++) { c.save(); c.translate(0, sea * 2); c.scale(1, -1); c.drawImage(sheet(d, red, sea), 0, 0, w, sea); c.restore(); }
+  c.globalAlpha = 1; const g = c.createRadialGradient(px, sea + size * 34, 0, px, sea + size * 34, size * 62); g.addColorStop(0, '#ff7a70cc'); g.addColorStop(1, '#ff7a7000'); c.fillStyle = g; c.fillRect(0, sea, w, h - sea);
+  c.fillStyle = '#ffd9c8'; for (let i = 0; i < 26; i++) { const u = (i * 0.618) % 1, v = ((i * 0.37) % 1) ** 1.4; c.globalAlpha = 0.12 + 0.25 * (1 - v); c.fillRect(w * u - w * 0.04, sea + (h - sea) * (0.05 + v * 0.9), w * (0.04 + ((i * 0.23) % 1) * 0.09), h * 0.0028); }
+  c.globalAlpha = 1; c.restore();
+  // the jetty, and the player with the AI's guess as the reflection
+  c.save(); c.translate(px, sea + h * 0.02); c.scale(size, -size * 0.9); Art.ghost(c, look, { t: 0.62, moving: true, dir: -1 }); c.restore();
+  c.fillStyle = '#2c1838'; const jx = px - size * 34; c.fillRect(jx, sea - h * 0.006, w - jx, h * 0.026); for (let x = jx + size * 3; x < w; x += size * 56) c.fillRect(x, sea, size * 2.4, h * 0.07);
+  c.fillStyle = '#ffd9b0'; c.fillRect(jx, sea - h * 0.006, w - jx, h * 0.004);
+  c.save(); c.translate(px, sea - h * 0.005); c.scale(size, size); Art.person(c, look, coat, { t: 0.4, dir: 1 }); c.restore();
+  // reeds in front
+  const rd = document.createElement('canvas'); rd.width = w * dpr * 1.1; rd.height = h * 0.14 * dpr; Art.reeds(rd.getContext('2d'), rd.width, rd.height, '#17050f'); c.drawImage(rd, -w * 0.05, h * 0.88, w * 1.1, h * 0.14);
+  // title
+  const x = w * 0.055, big = tall ? h * 0.2 : h * 0.25; c.textBaseline = 'alphabetic'; c.fillStyle = '#2c1838';
+  c.font = `700 ${big}px "Barlow Condensed"`; c.fillText('AI 2027', x, h * 0.075 + big * 0.72);
+  c.font = `700 ${big * 0.5}px "Barlow Condensed"`; c.fillText('Last Prompt', x, h * 0.075 + big * 1.27);
+}
+document.fonts.load('700 40px "Barlow Condensed"').finally(() => { paint(); document.title = 'ready'; });
+</script></html>
