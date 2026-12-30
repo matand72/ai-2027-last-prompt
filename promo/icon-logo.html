@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><title>Icon and logo</title>
 <!-- Draws the favicon (#icon) and the logo (#logo), both with a transparent background. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
-<style>body{margin:0}canvas{display:block}</style><canvas id="icon" width="256" height="256"></canvas><canvas id="logo" width="2200" height="460"></canvas>
+<style>body{margin:0}canvas{display:block}</style><canvas id="icon" width="256" height="256"></canvas><canvas id="logo" width="2600" height="460"></canvas>
 <script src="../src/world.js"></script><script src="../src/art.js"></script>
 <script>
 // The player above, the AI's guess below.
@@ -15,5 +15,5 @@ document.fonts.load('700 40px "Barlow Condensed"').finally(() => {
   // One wide line, with a dark outline so it reads on white as well as on black.
   const c = document.getElementById('logo').getContext('2d'); c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.font = '700 300px "Barlow Condensed"';
   const x2 = 60 + c.measureText('AI 2027').width + 70, words = [['AI 2027', 60, '#fff6dc'], ['Last Prompt', x2, '#ffe14a']];
-  c.strokeStyle = '#2c1838'; c.lineWidth = 44; for (const [t, x] of words) c.strokeText(t, x, 320); for (const [t, x, f] of words) { c.fillStyle = f; c.fillText(t, x, 320); } document.title = 'ready'; });
+  c.strokeStyle = '#2c1838'; for (const wide of [44, 30, 16]) { c.lineWidth = wide; for (const [t, x] of words) c.strokeText(t, x, 320); } for (const [t, x, f] of words) { c.fillStyle = f; c.fillText(t, x, 320); } document.title = 'ready'; });
 </script></html>
