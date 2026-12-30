@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><meta charset="utf-8"><title>Cover art</title>
-<!-- Draws the cover with the game's own art. Open with ?w=1280&h=640 and take a screenshot of the canvas. -->
+<!-- Draws the cover with the game's own art. Open with ?w=1280&h=640 (add &plain to leave out the title) and take a screenshot of the canvas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <style>body{margin:0;background:#000}canvas{display:block}</style><canvas></canvas>
 <script src="../src/world.js"></script><script src="../src/art.js"></script>
@@ -32,6 +32,7 @@ function paint() {
   c.save(); c.translate(px, sea - h * 0.005); c.scale(size, size); Art.person(c, look, coat, { t: 0.4, dir: 1 }); c.restore();
   // reeds in front
   const rd = document.createElement('canvas'); rd.width = w * dpr * 1.1; rd.height = h * 0.14 * dpr; Art.reeds(rd.getContext('2d'), rd.width, rd.height, '#17050f'); c.drawImage(rd, -w * 0.05, h * 0.88, w * 1.1, h * 0.14);
+  if (q.has('plain')) return; // no title: the wide cover on itch, which gets the logo on top
   // title
   const x = w * 0.055, big = tall ? h * 0.2 : h * 0.25; c.textBaseline = 'alphabetic'; c.fillStyle = '#2c1838';
   c.font = `700 ${big}px "Barlow Condensed"`; c.fillText('AI 2027', x, h * 0.075 + big * 0.72);

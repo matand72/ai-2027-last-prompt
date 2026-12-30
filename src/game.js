@@ -703,7 +703,7 @@
     view = { ...view, w: canvas.width, h: canvas.height, d }; layers = null;
   }
   // A phone held sideways: a closer look, and touch buttons that cover the bottom corners.
-  const lowScreen = () => view.w > view.h && view.h < 430 * view.d;
+  const lowScreen = () => view.w > view.h && view.h <= 520 * view.d;
   // The menu shows the whole building. In play people keep a readable size, and in the full heist
   // the building sinks into the water as you climb (see draw), so the floors above come into view.
   function fit() {
