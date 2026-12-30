@@ -50,9 +50,15 @@ Open `index.html` in a browser. There is nothing to install or build.
 
 Touch buttons appear on phones and tablets.
 
-## Depth and the map
+## Rooms, corridors and the floor plan
 
-In level 7 and the full heist the building has two corridors on every floor. Doors with a blue diamond lead from the front corridor to the one deeper inside, which has its own stairs, lifts, drones and rooms. The map in the corner shows both corridors, every floor, and where you are.
+From level 4 the building has doors that lead to different kinds of places. A door with a name leads into a single room, which fills the whole row: the thing you came for, a place to hide, something useful, or a dead end. In level 4, level 7 and the full heist a drone comes in if you stay too long, and there is only one way out.
+
+In level 7 and the full heist the floors are longer, and every floor has a front and a back corridor. Doors with a blue diamond lead from one to the other. In the full heist, cooling, power and data each have two switches: one off the front corridor and one far away off the back. The back corridor has its own stairs, lifts, drones and rooms.
+
+At the top is a small map of your floor, and in taller buildings one that shows which floor you are on. Tap it, or press M, for the floor plan: the floor seen from above, drawn from the building itself, so every door you can use is on it. Drag or use the arrows to look around, and choose another floor on the left.
+
+On a phone the controls look like a handheld console: a cross for the left thumb, and Act, Bluff and EMP for the right. Held sideways, the game uses the full height, and where the browser allows it the game goes full screen when you tap Play.
 
 ## How the AI works
 
@@ -70,6 +76,8 @@ The score is original and written in code, with no sound files. A tune in D mino
 
 - `src/model.js`: the learning AI
 - `src/world.js`: random building layouts
+- `src/rooms.js`: single rooms and doors
+- `src/plan.js`: the floor plan
 - `src/levels.js`: levels 1 to 7
 - `src/late-levels.js`: levels 8 to 17, each with its own rules
 - `src/final-levels.js`: levels 18 to 20 and the boss

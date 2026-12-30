@@ -30,28 +30,28 @@
     },
     {
       id: 4, time: 'golden', name: 'Lights out', goal: 'Vanish until its best guess drops below 40%.',
-      how: 'Cut the power, then hide in the lockers. The longer it cannot see you, the weaker its guess gets. Drones check a locker after a few seconds, so move on before they reach you. Then leave by any exit.',
+      how: 'Doors with a name lead into rooms. Go into the power room and cut the power, then hide in lockers, in the corridor or in the storage rooms. The longer it cannot see you, the weaker its guess gets. Drones come to check after a few seconds, and a room has only one way out, so move on in time. Then leave by any exit.',
       bonus: 'never use the same locker twice', start: 40, exits: [['stairs', 300], ['lift', 750], ['vent', 1200]],
-      power: 150, lockers: [[0, 450], [0, 600], [0, 900], [0, 1050], [0, 1350]], drones: 2,
+      power: 150, lockers: [[0, 450], [0, 900], [0, 1350]], side: [[0, 600, 'storage'], [0, 1050, 'storage']], drones: 2,
       lostAt: 0.4, vanish: 14, check: 5.5, win: 'As far as it knows, you could be anywhere.'
     },
     {
       id: 5, time: 'dusk', name: 'Body double', goal: 'Steal the keycard while it follows someone else.',
-      how: 'The cleaner is on your side. Swap jackets and the AI follows the cleaner instead. Keep your distance after that, or it notices there are two of you. Cleaners are not allowed upstairs, so the drone there will still stop you. Bring the keycard back to the front door.',
+      how: 'The cleaner is on your side. Swap jackets and the AI follows the cleaner instead. Keep your distance after that, or it notices there are two of you. Cleaners are not allowed upstairs, so the drone there will still stop you. The keycard is in the security room upstairs. Bring it back to the front door.',
       bonus: 'get out within 50 seconds, before the cleaner’s shift ends', start: 40, exits: [['vent', 300], ['lift', 750], ['stairs', 1200]],
-      floors: 2, card: 1050, cleaner: 540, shift: 50, lockers: [[0, 900], [1, 600], [1, 900]], drones: 2,
+      floors: 2, card: 1050, cleaner: 540, shift: 50, lockers: [[0, 900], [1, 600], [1, 900]], side: [[0, 600, 'storage'], [1, 450, 'office']], drones: 2,
       win: 'It was sure it had you the whole time.'
     },
     {
       id: 6, time: 'twilight', name: 'Coin toss', goal: 'Make eight route choices. Let it guess no more than two.',
       how: 'No ghost this time: the AI writes down its guess in secret and shows it once you have chosen. It learns from every choice. Pause to read what it believes about you.',
       bonus: 'let it guess only one, or none', start: 750, exits: [['stairs', 450], ['lift', 1050], ['vent', 1350]],
-      choices: 8, allowed: 2, lockers: [], drones: 0, win: 'It had no idea what you would do next.'
+      choices: 8, allowed: 2, side: [[0, 600, 'notes']], lockers: [], drones: 0, win: 'It had no idea what you would do next.'
     },
     {
       id: 7, time: 'night', name: 'The last prompt', goal: 'Work out the prompt that shuts the AI down, and type it in.',
-      how: 'The engineers left a secret shutdown prompt with three missing words. Find the three computer screens, one on each floor. Each has a lead to one word. One of them is deeper inside: doors with a blue diamond lead to a second corridor behind the wall. The map shows both. Then type the prompt at the console by the entrance. A wrong prompt makes the AI stronger.',
-      bonus: 'get it right the first time', start: 40, exits: [['stairs', 450], ['lift', 900], ['vent', 1350]],
+      how: 'The engineers left a secret shutdown prompt with three missing words. Find the three computer screens, one in a room on each floor. Each has a lead to one word. One of them is off the back corridor: doors with a blue diamond lead there. Tap the map at the top to see the floor plan. Do not stay in a room too long, or a drone comes in. Then type the prompt at the console by the entrance. A wrong prompt makes the AI stronger.',
+      bonus: 'get it right the first time', start: 40, width: 2400, exits: [['stairs', 600], ['lift', 1200], ['vent', 1950]],
       floors: 3, roam: true, deep: [1], bluffs: 3, drones: 3, wrong: 8, win: 'The AI reads it, and goes quiet.'
     }
   ];

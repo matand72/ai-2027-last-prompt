@@ -21,6 +21,7 @@ button:focus-visible,.pick input:focus-visible+*{outline:3px solid var(--sun);ou
 .si progress::-moz-progress-bar{background:var(--coral)}
 .si b{font-variant-numeric:tabular-nums;width:3em}
 #goal{margin:0;grid-column:2;grid-row:1;text-align:center;color:var(--sun);font:600 22px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.nums,.acts{display:contents}
 .stats{grid-column:-2/-1;display:flex;gap:14px;align-items:center;justify-content:flex-end;white-space:nowrap}
 
 #stage{position:relative;flex:1;min-height:0;overflow:hidden}
@@ -58,19 +59,15 @@ input:disabled+span{opacity:.55;cursor:default}
 #dBtns button{min-height:48px;padding:10px 14px;text-align:left;line-height:1.3}
 #dBtns button:disabled{opacity:.55;cursor:default}
 
-#pad{display:flex;gap:5px;padding:8px;background:var(--red)}
-#pad button{flex:1;min-height:56px;padding:0;user-select:none;-webkit-user-select:none;touch-action:none}
 kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background:#ffffff2b}
-#pad .now{background:var(--sun);color:#1a1500}
 @media(pointer:coarse),(max-width:1000px){kbd{display:none}.stats{gap:10px}}
-@media(hover:hover) and (pointer:fine){#pad{display:none}}
 @media(max-width:820px){
   #hud{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:6px 12px}
   #goal{grid-column:1/-1;grid-row:auto;font-size:19px;order:3}
   .si label{font-size:14px}.si{flex-wrap:wrap;gap:2px 8px}
   .stats{gap:7px;font-size:13px}.stats button{padding:0 7px;font-size:14px}
 }
-@media(max-width:620px){#pad button{font-size:14px}.stats{grid-column:1/-1;justify-content:space-between}#hud{grid-template-columns:minmax(0,1fr)}.si{flex-wrap:nowrap}
+@media(max-width:620px){.stats{grid-column:1/-1;justify-content:space-between}#hud{grid-template-columns:minmax(0,1fr)}.si{flex-wrap:nowrap}
 #menu{top:auto;max-height:78%;padding:18px 16px 0}h1{font-size:36px}}
 
 #console,#secret{background:#1d0f28;box-shadow:0 0 0 2px #c98aa0}
@@ -88,17 +85,21 @@ kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background
 
 /* A phone held sideways: one row at the top, buttons over the game under the thumbs, messages in two columns. */
 @media(orientation:landscape) and (max-height:520px){
-  #app{position:relative}
+  #app{display:grid;grid-template:auto minmax(0,1fr)/var(--grip) minmax(0,1fr) var(--grip);background:#08050d}
+  #hud{grid-column:1/-1;grid-row:1}
+  #stage{grid-column:2;grid-row:2;margin:0 5px}
+  #app:has(#pad[hidden]) #stage{grid-column:1/-1;margin:0}
+  #pad{display:contents}
+  #pad .half{grid-row:2;display:grid;place-items:center;padding-bottom:6%;background:var(--shell)}
+  #pad .l{grid-column:1;border-radius:0 0 0 56px;box-shadow:inset 3px 0 2px #ffffff33,inset -10px 0 14px #0006,inset 0 -8px 12px #0007}
+  #pad .r{grid-column:3;border-radius:0 0 56px 0;box-shadow:inset -3px 0 2px #ffffff26,inset 10px 0 14px #0006,inset 0 -8px 12px #0007}
+  .l .s1{left:12px;top:10px}.l .s2{left:26px;bottom:12px}.r .s1{right:12px;top:10px}.grille{right:34px;bottom:14px}
   #hud{grid-template-columns:minmax(0,1fr) auto auto;min-height:44px;gap:10px;padding:4px 12px}
   #goal{grid-column:2;grid-row:1;order:0;font-size:17px;max-width:44vw}
   .si{flex-wrap:nowrap;gap:6px}.si label{font-size:12px}.si progress{height:9px}.si b{font-size:13px}
   .stats button{min-height:36px}
-  #pad{position:absolute;left:0;right:0;bottom:0;background:none;pointer-events:none;padding:4px 10px}
-  #pad button{flex:0 0 clamp(50px,8.6vw,72px);min-height:46px;font-size:14px;pointer-events:auto;background:#2c0b1fb8;box-shadow:inset 0 0 0 1.5px #ffffff4d}
-  #pad .now{background:var(--sun)}
-  #pad [data-k=right]{margin-right:auto}
-  #stage:has(.mid:not([hidden])) ~ #pad{display:none}
-  .mid{width:min(780px,calc(100% - 24px));max-height:calc(100% - 12px);padding:16px 18px}
+  .mid{position:fixed;z-index:10;width:min(780px,calc(100% - 24px));max-height:calc(100% - 12px);padding:16px 18px}
+  #dBtns{z-index:1}
   #dialog{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:0 20px;align-content:start}
   #dialog>*{grid-column:1}
   #dialog h2{font-size:26px}#dialog p{margin-bottom:8px;font-size:15px;line-height:1.38}
@@ -109,3 +110,63 @@ kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background
 @media(orientation:landscape) and (max-height:520px) and (max-width:740px){.si label{display:none}}
 h1{-webkit-user-select:none;user-select:none}
 .levels span{overflow-wrap:anywhere;hyphens:auto}
+/* Messages sit below the maps, not on top of them. */
+@media(max-width:620px){#toast{top:106px}}
+@media(orientation:landscape) and (max-height:520px){#toast{top:88px}}
+
+/* ---------- touch controls: a handheld console ---------- */
+:root{--grip:clamp(116px,18.5vw,158px);--c:min(168px,44vw);
+  --shell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E"),linear-gradient(100deg,#ffffff1f,#ffffff00 22%,#0000 70%,#00000047),linear-gradient(#54467a,#392c59 55%,#2a1f45)}
+#pad{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad .half{position:relative;overflow:hidden}
+#pad button{position:absolute;min-height:0;padding:0;border-radius:50%;touch-action:none;-webkit-tap-highlight-color:transparent}
+#cross{position:relative;width:var(--c);height:var(--c);touch-action:none}
+#cross svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cross button{width:34%;height:34%;background:none;border-radius:12px}
+#cross [data-k=up]{left:33%;top:3%}#cross [data-k=down]{left:33%;bottom:3%}#cross [data-k=left]{left:3%;top:33%}#cross [data-k=right]{right:3%;top:33%}
+.tip{fill:#c9c6d6}
+[data-dir=up] .t-up .tip,[data-dir=down] .t-down .tip,[data-dir=left] .t-left .tip,[data-dir=right] .t-right .tip{fill:var(--sun)}
+[data-dir=up] .rock{transform:translateY(-1px) skewX(0) scaleY(.985)}[data-dir=down] .rock{transform:translateY(4px) scaleY(.985)}[data-dir=left] .rock{transform:translate(-2px,2px) scaleX(.985)}[data-dir=right] .rock{transform:translate(2px,2px) scaleX(.985)}
+#face{position:relative;width:var(--c);height:calc(var(--c)*1.1)}
+#face button{--d:calc(var(--c)*.3);width:var(--d);height:var(--d);font-size:13px;color:#fff;background:radial-gradient(circle at 42% 28%,var(--a),var(--m) 46%,var(--z));
+  box-shadow:0 0 0 5px #170f27,0 0 0 6.5px #ffffff2b,inset 0 1.5px 1px #ffffffa0,inset 0 -5px 8px #00000059,0 6px 5px 2px #0a0612}
+#face button::before{content:"";position:absolute;left:16%;top:7%;width:52%;height:27%;border-radius:50%;background:#ffffff70;transform:rotate(-14deg)}
+#face svg{position:relative;width:58%;height:58%;fill:var(--i);display:block;margin:auto}
+#face span{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);font-weight:600}
+#face .for-emp{--a:#a8f0ff;--m:#17a9d1;--z:#06607c;--i:#02303f;left:35%;top:3%}
+#face .for-bluff{--a:#cbb8ff;--m:#8a5cff;--z:#4a21b8;--i:#fff;left:4%;top:42%}
+#face .for-act{--a:#fff3a0;--m:#ffd21f;--z:#b87f00;--i:#3a2900;--d:calc(var(--c)*.38);right:2%;top:42%}
+#face button.down{transform:translateY(3px);filter:brightness(.86);box-shadow:0 0 0 5px #170f27,0 0 0 6.5px #ffffff2b,inset 0 3px 6px #0008,0 2px 3px 1px #0a0612}
+#face .now{box-shadow:0 0 0 5px var(--sun),0 0 16px 8px #ffe14a88,inset 0 1.5px 1px #ffffffa0,inset 0 -5px 8px #00000059}
+/* A button this level does not use goes dark, so the others never move. */
+#pad button[hidden]{display:block!important;filter:grayscale(1) brightness(.38);pointer-events:none}
+.screw,.grille{position:absolute}
+.screw{width:13px;height:13px;border-radius:50%;background:linear-gradient(62deg,#0000 43%,#2a2438 43% 57%,#0000 57%),linear-gradient(152deg,#0000 43%,#2a2438 43% 57%,#0000 57%),#8b87a0;box-shadow:0 0 0 1.5px #120c1e,inset 0 1px 1px #ffffff80}
+.grille{width:60px;height:32px;background:radial-gradient(circle at 5px 5px,#0d0817 2.8px,#ffffff24 3px,#0000 3.8px) 0 0/10px 11px}
+@media(orientation:portrait),(min-height:521px){
+  #pad{display:flex;justify-content:space-between;padding:20px 12px 18px;background:var(--shell);border-top:6px solid #08050d;border-radius:0 0 34px 34px;box-shadow:inset 0 3px 2px #ffffff33,inset 0 -10px 14px #0007}
+  #pad .half{overflow:visible}
+  .l .s1{left:0;bottom:-8px}.l .s2{display:none}.r .s1{right:0;bottom:-8px}.grille{right:calc(100% - 26px);bottom:-8px}
+}
+@media(orientation:portrait) and (max-height:680px){:root{--c:min(138px,38vw)}#pad{padding:12px 16px 14px}}
+@media(orientation:landscape) and (max-height:520px){:root{--c:calc(var(--grip) - 10px)}}
+/* Held sideways, the game gets the full height: strength and lives sit on the left grip, the buttons on the right one. */
+@media(orientation:landscape) and (max-height:520px) and (pointer:coarse){
+  :root{--c:min(calc(var(--grip) - 10px),calc((100vh - 96px)/1.1))}
+  #app{grid-template:minmax(0,1fr)/var(--grip) minmax(0,1fr) var(--grip)}
+  #stage,#pad .half{grid-row:1}
+  #hud,.stats{display:contents}
+  .si,.nums,.acts,#goal{z-index:2;grid-row:1;align-self:start}
+  .si{grid-column:1;display:flex;flex-wrap:wrap;gap:3px 4px;padding:9px 12px 0 14px}
+  .si label{display:block;flex:1;font-size:min(12px,1.45vw);line-height:1.2}.si b{width:auto;font-size:13px;line-height:1.2}.si progress{order:3;flex:1 0 100%;max-width:none;height:7px}
+  .nums{grid-column:1;display:flex;flex-wrap:wrap;gap:0 9px;margin-top:39px;padding:0 10px 0 14px;font-size:12px;line-height:1.3;pointer-events:none}
+  .acts{grid-column:3;display:flex;gap:5px;justify-content:center;padding:8px 8px 0}
+  .acts button{flex:1;min-height:36px;padding:0 2px;font-size:13px;background:#ffffff26}
+  #goal{grid-column:2;margin:0 5px;max-width:none;padding:4px 8px;font-size:16px;line-height:1.05;background:#0b0614c7;pointer-events:none}
+  body.reading #goal{display:none}
+  #pad .half{align-items:end;padding-bottom:12px}#pad .r{padding-bottom:26px}
+  #pad .l{border-radius:22px 0 0 44px}#pad .r{border-radius:0 22px 44px 0}
+  .s1,.s2,.grille{display:none}
+  #toast{top:112px}
+}
+@media(hover:hover) and (pointer:fine){:root{--grip:0px}#pad,#pad .half{display:none!important}#stage{margin:0!important}}
