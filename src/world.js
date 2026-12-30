@@ -1,6 +1,6 @@
 // Facility layout: seven floors, three exits between each pair of floors.
 (function (root) {
-  const W = 1500, FLOOR_H = 92, FLOORS = 7, SEAM = FLOORS * FLOOR_H + 32; // SEAM: where the building ends and the mirror strip begins
+  const W = 1500, FLOOR_H = 108, FLOORS = 7, SEAM = FLOORS * FLOOR_H + 32; // SEAM: where the building ends and the mirror strip begins
   const SLOTS = [150, 300, 450, 600, 750, 900, 1050, 1200, 1350];
   const floorY = f => SEAM - 10 - f * FLOOR_H;
   const SYSTEMS = [

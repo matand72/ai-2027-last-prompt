@@ -22,7 +22,7 @@ a:focus-visible{outline:3px solid #ffe14a;outline-offset:-3px}
 article{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center;padding-block:clamp(24px,3.4vw,44px)}
 article:nth-child(even){background:#5a3465}
 article.late{background:#2c0b1f}article.late:nth-child(even){background:#4a1530}
-canvas{display:block;width:100%;aspect-ratio:700/300;border-radius:8px}
+canvas{display:block;width:100%;aspect-ratio:700/332;border-radius:8px}
 h2{font-size:36px}
 h3{font-size:24px;line-height:1.15;color:#ffe14a;margin:8px 0 12px}
 article p{margin:0 0 10px}
@@ -90,15 +90,15 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 document.getElementById('nav').innerHTML=L.map((l,i)=>`<a href="#level-${i+1}">${i+1}. ${esc(l.n)}</a>`).join('');
 document.getElementById('list').innerHTML=L.map((l,i)=>`<article id="level-${i+1}"${l.late?' class="late"':''}><canvas role="img" aria-label="Scene from level ${i+1}: ${esc(l.how).replace(/"/g,'')}"></canvas><div><h2>${i+1}. ${esc(l.n)}</h2><h3>${esc(l.goal)}</h3><p>${esc(l.how)}</p><p><b>New:</b> ${esc(l.add)}</p><p><b>Bonus:</b> ${esc(l.bonus)}</p></div></article>`).join('');
 
-const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,VW=700,H=194;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,VW=700,H=226;
 const people={look:LOOKS[0],friend:LOOKS[5],red:null};
 function base(l,p,s){const c=document.createElement('canvas');c.width=VW*s;c.height=H*s;const x=c.getContext('2d');for(let d=0;d<4;d++)Art.vista(x,c.width,c.height*(p===DREAM?.6:1),p,d);x.scale(s,s);x.translate(-l.x,H-10-floorY(l.b));
  Art.building(x,{exits:l.ex.map(([type,ex,low])=>({type,x:ex,low})),lockers:(l.lk||[]).map(([lx,floor])=>({x:lx,floor}))},p);Art.frame(x,p);return c}
 function walk(c,[a,b,f],t,look,coat,alpha=1){const k=calm?1:Math.min(1,t/2.6),x=a+(b-a)*k;c.save();c.globalAlpha=alpha;c.translate(x,floorY(f));const o={t,moving:k<1,dir:Math.sign(b-a)||1};look?Art.person(c,look,coat,o):Art.ghost(c,LOOKS[0],o);c.restore()}
 function draw(cv,l,time){
  const w=cv.clientWidth,d=Math.min(2,devicePixelRatio||1),s=w*d/VW;if(!w)return;
- if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(w*d*300/700);cv.b=[base(l,TIMES[DAY[L.indexOf(l)]],s),base(l,DREAM,s)]}
- const c=cv.getContext('2d'),t=calm?9:time%5,h=388*s,ty=H-10-floorY(l.b);
+ if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(w*d*332/700);cv.b=[base(l,TIMES[DAY[L.indexOf(l)]],s),base(l,DREAM,s)]}
+ const c=cv.getContext('2d'),t=calm?9:time%5,h=452*s,ty=H-10-floorY(l.b);
  c.setTransform(1,0,0,1,0,0);c.drawImage(cv.b[0],0,0);c.setTransform(1,0,0,-1,0,h);c.drawImage(cv.b[1],0,0);
  // the real half
  const real=()=>{

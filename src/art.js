@@ -163,9 +163,9 @@
   // Hazy things at the back of a room. theme: 0 plant, 1 offices, 2 cooling, 3 servers.
   function backdrop(c, theme, x, y, p) {
     c.fillStyle = p.back; c.strokeStyle = p.back; c.lineWidth = 3;
-    if (theme === 0) { rect(c, x - 17, y - 42, 34, 42, [17, 17, 0, 0]); c.fill(); line(c, x, y - 42, x, y - 84); c.fillStyle = p.windows; c.globalAlpha = 0.5; dot(c, x, y - 24, 4); }
+    if (theme === 0) { rect(c, x - 17, y - 42, 34, 42, [17, 17, 0, 0]); c.fill(); line(c, x, y - 42, x, y - FLOOR_H + 8); c.fillStyle = p.windows; c.globalAlpha = 0.5; dot(c, x, y - 24, 4); }
     if (theme === 1) { rect(c, x - 28, y - 21, 56, 4, 2); c.fill(); c.fillRect(x - 23, y - 18, 4, 18); c.fillRect(x + 19, y - 18, 4, 18); rect(c, x - 13, y - 42, 26, 17, 3); c.fill(); c.fillRect(x - 2, y - 26, 4, 6); c.fillStyle = p.windows; c.globalAlpha = 0.45; rect(c, x - 10, y - 39, 20, 11, 2); c.fill(); }
-    if (theme === 2) { line(c, x, y - 84, x, y - 50); c.beginPath(); c.arc(x, y - 32, 19, 0, 7); c.stroke(); for (let a = 0; a < 5; a++) { c.save(); c.translate(x, y - 32); c.rotate(a * 1.257); c.beginPath(); c.ellipse(0, -9, 4, 9, 0.3, 0, 7); c.fill(); c.restore(); } }
+    if (theme === 2) { line(c, x, y - FLOOR_H + 8, x, y - 50); c.beginPath(); c.arc(x, y - 32, 19, 0, 7); c.stroke(); for (let a = 0; a < 5; a++) { c.save(); c.translate(x, y - 32); c.rotate(a * 1.257); c.beginPath(); c.ellipse(0, -9, 4, 9, 0.3, 0, 7); c.fill(); c.restore(); } }
     if (theme === 3) for (const d of [-22, 2]) { c.globalAlpha = 1; c.fillStyle = p.back; rect(c, x + d, y - 64, 20, 64, [6, 6, 0, 0]); c.fill(); c.fillStyle = p.windows; c.globalAlpha = 0.5; for (let k = 0; k < 6; k++) c.fillRect(x + d + 5, y - 55 + k * 8, 4 + (k * 7 + x) % 8, 2); }
     c.globalAlpha = 1;
   }

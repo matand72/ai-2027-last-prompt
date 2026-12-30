@@ -31,13 +31,30 @@
   let real = TIMES.dusk;
 
   // ---------- sound ----------
-  let audio = null;
+  let audio = null, bus = null, score = null;
+  // Browsers only allow sound after a tap or key press, so this runs on the first one.
+  function wake() {
+    try {
+      if (!audio) {
+        audio = new AudioContext(); bus = audio.createGain(); bus.gain.value = pick.muted ? 0 : 1;
+        const soft = audio.createDynamicsCompressor(); bus.connect(soft).connect(audio.destination);
+        score = new Music.Score(audio, bus); score.start();
+      }
+      if (!document.hidden) audio.resume();
+    } catch { audio = bus = score = null; }
+  }
+  // The music tightens as the AI gets stronger, and when a drone is looking at you.
+  function mood() {
+    if (!score) return;
+    const seen = mode === 'play' ? Math.max(0, ...g.drones.map(d => d.dead ? 0 : d.see)) : 0;
+    score.mood(mode === 'menu' ? 0 : clamp((g.si - 20) / 65 + seen * 0.5, 0, 1), mode !== 'play');
+  }
   function beep(freq, len = 0.12, type = 'square', to = freq) {
     if (pick.muted || !audio) return;
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
     o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
     g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0005, t + len);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + len);
   }
 
   // ---------- state ----------
@@ -100,7 +117,8 @@
     if (l.id === 1) return g.won = true;
     if (l.id === 2) {
       if (g.certain && !guessed) { g.bonus = g.sure > l.verySure; return g.won = true; }
-      toast(guessed ? 'It is taking notes. Do that again' : 'New exit noted. Now stick to one'); return addSI(2);
+      const next = Math.max(...g.brain.predict(g.options, l.start, W)); // how sure it will be next round
+      toast(next >= l.sure ? 'It has learned your habit' : guessed ? 'It is taking notes. Do that again' : 'New exit noted. Now stick to one'); return addSI(2);
     }
     if (l.id === 4) return g.won = true;
     if (l.choices) {
@@ -408,7 +426,7 @@
     $('dTitle').textContent = title; $('dText').textContent = text;
     $('dList').replaceChildren(...list.map(b => { const li = document.createElement('li'), bar = document.createElement('i'); li.textContent = b.text; if (b.strength !== undefined) { bar.style.width = Math.max(3, b.strength * 100) + '%'; li.append(bar); } return li; }));
     $('dBtns').replaceChildren(...buttons.map(([label, run, off], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!off; if (!i && !off) b.className = 'go'; b.onclick = () => { $('dialog').hidden = true; run(); }; return b; }));
-    $('dialog').hidden = false; $('dBtns').querySelector('button:enabled').focus();
+    $('dialog').hidden = false; $('dBtns').querySelector('button:enabled').focus({ preventScroll: true }); $('dialog').scrollTop = 0;
   }
   const resume = () => { mode = 'play'; };
   const pause = () => mode === 'play' && dialog('Paused', 'What the AI believes about you so far:', [['Keep going', resume], ['Quit to menu', showMenu]], g.brain.beliefs().slice(0, 3));
@@ -463,7 +481,7 @@
     if (won) { g.dawn = g.turning = true; layers = null; } // the night is over
     beep(won ? 400 : 200, 0.8, 'triangle', won ? 1200 : 50);
     const facts = `It guessed ${g.hits} of your ${g.guesses} route choices. Drones destroyed: ${g.downed}. Time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}, AI at ${Math.round(g.si)}%.`;
-    dialog(ENDINGS[kind][0], `${ENDINGS[kind][1]} ${facts} It will remember this next time:`, [['Break in again', start], ['Change avatar', showMenu]], model.beliefs().slice(0, 3));
+    dialog(ENDINGS[kind][0], `${ENDINGS[kind][1]} ${facts} It will remember this next time:`, [['Play again', start], ['Change avatar', showMenu]], model.beliefs().slice(0, 3));
   }
 
   function showMenu() {
@@ -472,7 +490,7 @@
     if (model.seen) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Wipe its memory'; b.onclick = () => { model = new Model(); store.set('model', null); showMenu(); }; m.append(b); }
   }
   function start() {
-    try { audio = audio || new AudioContext(); audio.resume(); } catch { audio = null; }
+    wake();
     store.set('pick', pick); newGame(); $('menu').hidden = true; $('hud').hidden = $('pad').hidden = false; mode = 'play';
     const l = g.level, coarse = matchMedia('(pointer:coarse)').matches, off = (sel, hide) => document.querySelectorAll(sel).forEach(e => { e.hidden = hide; });
     off('.for-si', !!(l && l.calm)); off('.for-bluff', !!l && !l.bluffs); off('.for-emp', !!l && (!g.emps || !g.drones.length)); off('.for-drones', !!l && !g.drones.length);
@@ -511,7 +529,7 @@
   }
 
   // ---------- drawing ----------
-  const STRIP = 112; // height of the mirror: one floor
+  const STRIP = 128; // height of the mirror: one floor, with room for two rows of labels
   const canvas = $('view'), ctx = canvas.getContext('2d');
   function resize() {
     const r = canvas.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -519,10 +537,11 @@
     canvas.width = r.width * d; canvas.height = r.height * d;
     view = { ...view, w: canvas.width, h: canvas.height, d }; layers = null;
   }
-  // The whole building fits by default. A level in a narrower room gets a closer look.
+  // The menu shows the whole building. In play people keep a readable size, and in the full heist
+  // the building sinks into the water as you climb (see draw), so the floors above come into view.
   function fit() {
-    const l = mode !== 'menu' && g.level, all = view.h / (SEAM + STRIP);
-    view.s = l && l.width ? Math.max(all, Math.min(view.h / (World.FLOOR_H + 190 + STRIP), view.w / (l.width + 20))) : all;
+    const l = mode !== 'menu' && g.level, near = view.h / 788, tall = l && (l.floors || 1) * World.FLOOR_H + 190 + STRIP;
+    view.s = mode === 'menu' ? view.h / (SEAM + STRIP) : l ? Math.max(near, Math.min(view.h / tall, view.w / (l.width ? l.width + 20 : 1330))) : near;
     view.width = l && l.width || W; view.top = SEAM + STRIP - view.h / view.s;
   }
   const shape = () => ({ width: view.width, floors: mode === 'menu' || !g.level ? FLOORS : g.level.floors || 1 });
@@ -561,7 +580,9 @@
     const span = view.w / view.s, side = mode === 'menu' && innerWidth > 620 ? 470 * view.d / view.s : 0, room = span - side;
     const want = room >= view.width + 20 ? (view.width - room) / 2 : clamp((mode === 'menu' ? 330 : g.p.x) - room / 2, -10, view.width + 10 - room);
     view.cam = want - side;
-    const top = view.top, seam = (SEAM - view.top) * view.s, c = ctx, S = view.s, now = calm ? 0 : t, me = spot(), goal = target();
+    // rise: how far the building has sunk, so that the roof is in view from the top floor.
+    const hidden = Math.max(0, view.top - floorY(shape().floors) + 34), rise = mode === 'menu' ? 0 : hidden * clamp((floorY(0) - spot().y) / (floorY(0) - floorY(FLOORS - 1)), 0, 1);
+    const top = view.top - rise, seam = (SEAM - view.top) * view.s, c = ctx, S = view.s, now = calm ? 0 : t, me = spot(), goal = target();
     const ox = -view.cam * S + (g.shake ? Math.sin(t * 70) * 6 * g.shake * S : 0), form = shape();
     // Landscape: far layers move less than near ones, which gives the depth.
     const aimAt = clamp((g.p.x / view.width - 0.5) * 2, -1, 1); drift += (aimAt - drift) * 0.04; if (calm) drift = 0;
@@ -581,12 +602,13 @@
     }
     c.setTransform(S, 0, 0, S, ox, -top * S); Art.frame(c, real, form);
     // The mirror is still water: it reflects only the floor the player is on.
-    const flip = (SEAM + 10 + me.y - top) * S, clip = () => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, seam, view.w, view.h); c.clip(); };
+    const flip = (SEAM + 10 + me.y - view.top) * S, clip = () => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, seam, view.w, view.h); c.clip(); };
     clip(); c.fillStyle = Art.fade(c, 0, seam, 0, view.h, DREAM.sky[0][1], DREAM.sky[1][1]); c.fillRect(0, seam, view.w, view.h);
     c.setTransform(1, 0, 0, -1, 0, flip); c.drawImage(layers[1], ox - 10 * S, 0); c.setTransform(S, 0, 0, -S, ox, flip); Art.frame(c, DREAM, form); c.restore();
     const visible = f => mode === 'menu' || g.known[f] !== undefined;
 
-    // --- real half
+    // --- real half, kept above the water
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, 0, view.w, seam); c.clip();
     c.setTransform(S, 0, 0, S, ox, -top * S);
     if (g.dark) {
       const y0 = floorY(1) + 4, y1 = floorY(0); c.fillStyle = '#12061d'; c.globalAlpha = 0.8; c.beginPath(); c.rect(2, y0, W - 4, y1 - y0);
@@ -629,6 +651,8 @@
     } else { c.fillStyle = '#fff'; Art.dot(c, me.x - 4, me.y - 44, 2.5); Art.dot(c, me.x + 5, me.y - 44, 2.5); }
     if (g.work) { c.fillStyle = '#24122f'; c.fillRect(me.x - 30, me.y - 72, 60, 8); c.fillStyle = '#ffe14a'; c.fillRect(me.x - 30, me.y - 72, 60 * Math.min(1, g.work), 8); }
 
+    c.restore();
+
     // --- the AI's half
     clip(); c.setTransform(S, 0, 0, -S, ox, flip);
     for (const s of g.world.stations) Art.station(c, s, DREAM, g.words ? !s.done : s === goal, now);
@@ -651,7 +675,7 @@
     // --- text, upright in both halves
     c.setTransform(S, 0, 0, S, ox, -top * S);
     const secret = g.level && g.level.choices;
-    if ((!g.p.climb || secret) && !g.disguise) g.options.forEach((o, i) => { const top = secret ? g.p.climb && g.probs[i] === g.sure : g.dark ? g.probs[i] === g.sure : g.ghosts.some(h => h.i === i); label(secret && !g.p.climb ? '?' : Math.round(g.probs[i] * 100) + '%', o.x, SEAM + 92, top ? '#2a0410' : '#ffd5d7', 15, top ? '#ff6a72' : '#54162f'); });
+    if ((!g.p.climb || secret) && !g.disguise) g.options.forEach((o, i) => { const top = secret ? g.p.climb && g.probs[i] === g.sure : g.dark ? g.probs[i] === g.sure : g.ghosts.some(h => h.i === i); label(secret && !g.p.climb ? '?' : Math.round(g.probs[i] * 100) + '%', o.x, SEAM + 84 - rise, top ? '#2a0410' : '#ffd5d7', 15, top ? '#ff6a72' : '#54162f'); });
     const left = view.cam + side, right = view.cam + span;
     if (mode !== 'menu') {
       const fy = floorY(g.p.floor), coral = '#ff6a72', dark = '#2a0410', edge = 78 / S * view.d;
@@ -667,7 +691,7 @@
         call('It will lock this door', ex, 2, dark, coral); call('The AI’s guess about you', h.x, 1, dark, coral); call('You', me.x, 0, '#1a1500', '#ffe14a');
       }
       if (g.hold) label(matchMedia('(pointer:coarse)').matches ? 'Press ◀ or ▶ to begin' : 'Press an arrow key to begin', (left + right) / 2, top + 70 / S * view.d, '#1a1500', 18, '#ffe14a');
-      label('AI’s guess', right - 46 / S * view.d, SEAM + 92, '#ffd5d7', 13, '#2c0b1f'); label('The real building', left + 74 / S * view.d, top + 14 / S * view.d, '#fff', 13, real.ui[1]);
+      label('AI’s guess', right - 46 / S * view.d, SEAM + 113 - rise, '#ffd5d7', 13, '#2c0b1f'); label('The real building', left + 74 / S * view.d, top + 14 / S * view.d, '#fff', 13, real.ui[1]);
       if (g.npc && !(g.npc.x < left || g.npc.x > right)) label(g.disguise ? 'It thinks this is you' : 'Cleaner', g.npc.x, floorY(0) - (g.disguise ? 118 : 84), g.disguise ? dark : '#1a1500', 14, g.disguise ? coral : '#ffe14a');
       if (g.level && g.level.id === 1 && !g.p.climb) g.options.forEach((o, i) => { if (g.ghosts[0].i !== i && Math.abs(o.x - g.p.x) > 30 && o.x > left && o.x < right) label('Open', o.x, floorY(0) - 92, '#1a1500', 15, '#ffe14a'); });
       if (g.score) for (let i = 0; i < g.level.choices; i++) { const u = view.d / S, r = 10 * u, gap = 28 * u, x = (left + right) / 2 + (i - (g.level.choices - 1) / 2) * gap; c.beginPath(); c.arc(x, top + 112 * u, r, 0, 7); c.fillStyle = i >= g.score.length ? '#4a2856' : g.score[i] ? coral : '#ffe14a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
@@ -683,7 +707,7 @@
       const tip = step(); if (tip && !g.p.hidden && (!hint || tip.n === 2 || (c1 && c1.kind === 'locker' && !prey()))) hint = tip.text;
       if (hint) { if (matchMedia('(pointer:coarse)').matches) hint = hint.replace('E:', 'Act:'); const half = Math.max(80, hint.length * 4 * view.d / S); label(hint, clamp(me.x, left + half, right - half), Math.max(16, me.y - 88), '#1a1500', 15, '#ffe14a'); }
       const aim = g.card ? { floor: 0, x: 28, name: 'Way out' } : g.npc && !g.disguise ? { floor: 0, x: g.npc.x, name: 'Cleaner' } : goal || (g.level && g.level.id === 1 && g.options.every((o, i) => i === g.ghosts[0].i || o.x > right) && { floor: 0, x: 600, name: 'Open door' }) || (g.level && g.level.rounds && { floor: 0, x: g.options[g.real].x, name: 'Yellow door' });
-      if (aim && g.known[aim.floor] !== undefined && (aim.x < left || aim.x > right)) label(aim.x < left ? '◀ ' + aim.name : aim.name + ' ▶', aim.x < left ? left + 60 / S * view.d : right - 60 / S * view.d, floorY(aim.floor) - (goal ? 40 : 100), '#1a1500', 14, '#ffe14a');
+      if (aim && g.known[aim.floor] !== undefined && (aim.x < left || aim.x > right)) label(aim.x < left ? '◀ ' + aim.name : aim.name + ' ▶', aim.x < left ? left + 60 / S * view.d : right - 60 / S * view.d, floorY(aim.floor) - 40, '#1a1500', 14, '#ffe14a');
     }
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#ffe3cf'; c.fillRect(0, seam - view.d, view.w, 2 * view.d);
     if (g.old) { const left = 1 - (t - g.old.from) / 1.5; if (left > 0) { c.globalAlpha = left; c.drawImage(g.old, 0, 0); c.globalAlpha = 1; } else g.old = null; }
@@ -698,7 +722,7 @@
       : l.id === 5 ? (g.card ? 'Get back to the front door' : g.disguise ? 'Take the keycard upstairs' : 'Swap jackets with the cleaner') + (g.clock < l.shift ? `. Shift ends in ${Math.ceil(l.shift - g.clock)}` : '')
       : l.id === 7 ? (g.step < 3 ? `Find the leads: ${g.world.stations.filter(s => s.done).length} of 3 screens read` : 'Type the prompt at the console by the entrance')
       : l.id === 6 ? `Choice ${Math.min(l.choices, g.score.length + 1)} of ${l.choices}. It guessed ${g.hits}, limit ${l.allowed}` : l.id === 3 ? g.teach ? 'Trick the red ghost into going the wrong way' : `Times you fooled it: ${g.fooled} of ${l.rounds}`
-      : g.certain ? `It is ${Math.round(g.sure * 100)}% sure. Leave by another exit${g.guarded ? '' : ', or repeat for the bonus'}` : `Use the same exit every time: ${Math.floor(g.sure * 100)}% sure, needs 70%`) : `${s.verb}: ${d ? Math.abs(d) + (Math.abs(d) > 1 ? ' floors ' : ' floor ') + (d > 0 ? 'up' : 'down') : 'this floor'}`;
+      : g.certain ? g.guarded ? `It is ${Math.round(g.sure * 100)}% sure, so it locks your door. Leave by another` : `It is ${Math.round(g.sure * 100)}% sure. Leave by another exit, or repeat for the bonus` : `Use the same exit every time: ${Math.floor(g.sure * 100)}% sure, needs 70%`) : `${s.verb}: ${d ? Math.abs(d) + (Math.abs(d) > 1 ? ' floors ' : ' floor ') + (d > 0 ? 'up' : 'down') : 'this floor'}`;
     if ($('goal').textContent !== text) $('goal').textContent = text;
   }
 
@@ -720,7 +744,9 @@
   $('start').onclick = start;
   $('pause').onclick = pause;
   const muteText = () => { $('mute').textContent = pick.muted ? 'Unmute' : 'Mute'; };
-  $('mute').onclick = e => { pick.muted = !pick.muted; store.set('pick', pick); muteText(); e.currentTarget.blur(); };
+  $('mute').onclick = e => { pick.muted = !pick.muted; if (bus) bus.gain.setTargetAtTime(pick.muted ? 0 : 1, audio.currentTime, 0.03); store.set('pick', pick); muteText(); e.currentTarget.blur(); };
+  for (const ev of ['pointerup', 'keydown']) addEventListener(ev, wake);
+  document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
 
   buildMenu(); muteText(); showMenu();
   const watchSize = new ResizeObserver(resize); watchSize.observe(canvas); resize();
@@ -728,7 +754,7 @@
   requestAnimationFrame(function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (mode === 'play') update(dt);
-    hud(); draw(now / 1000); requestAnimationFrame(frame);
+    mood(); hud(); draw(now / 1000); requestAnimationFrame(frame);
   });
   // For tests and the browser console.
   globalThis.Mirror = { get g() { return g; }, get mode() { return mode; }, keys, press };

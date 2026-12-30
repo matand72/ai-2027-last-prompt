@@ -110,3 +110,17 @@ test('every level has a time of day that exists', () => {
   assert.equal(new Set(LEVELS.map(l => l.time)).size, LEVELS.length);
   for (const l of LEVELS) assert.ok(globalThis.Art.TIMES[l.time], l.name);
 });
+
+const Music = require('../src/music.js');
+test('the score stays in D minor, answers itself in reflection and gets busier with tension', () => {
+  const steps = Music.BAR * Music.PASS * Music.FORM.length, count = tension => {
+    let n = 0;
+    for (let i = 0; i < steps; i++) for (const k of Music.notesAt(i, tension)) {
+      n++; assert.ok(k.vol > 0 && k.len > 0);
+      if (k.note) assert.ok([0, 2, 3, 5, 7, 8, 10].includes((k.note - 62 + 120) % 12), k.voice + ' ' + k.note);
+    }
+    return n;
+  };
+  assert.ok(count(0) < count(0.5) && count(0.5) < count(1));
+  for (const call of Music.CALLS) assert.deepEqual(Music.mirror(Music.mirror(call)).map(n => n[1]), call.map(n => n[1]));
+});

@@ -14,7 +14,9 @@
     },
     {
       id: 2, time: 'morning', name: 'Creature of habit', goal: 'Teach it a habit, then break it.',
-      how: 'This wing is a test room: every exit leads back to the start, and the AI takes notes. Use the same exit until it is 70% sure of you. Then leave by another one.',
+      how: 'This wing is a test room: every exit leads back to the start, and the AI takes notes. Use the same exit until it is 70% sure of you. Then leave by another one. The ghost only watches here: it locks your door once it is more than 85% sure.',
+      controls: ['Drones: stay out of their light. If one sees you, you lose one of your 3 lives', 'EMP: press F to knock out every drone for 6 seconds. You have one'],
+      touch: ['Drones: stay out of their light. If one sees you, you lose one of your 3 lives', 'EMP: tap it to knock out every drone for 6 seconds. You have one'],
       bonus: 'get it more than 85% sure before you switch', start: 750, exits: [['vent', 150], ['lift', 450], ['stairs', 1200]],
       sure: 0.7, verySure: 0.85, win: 'It was certain, and it was wrong.'
     },

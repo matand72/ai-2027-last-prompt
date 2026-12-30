@@ -41,6 +41,10 @@ Touch buttons appear on phones and tablets.
 
 `src/model.js` is a small model that really learns, inside the browser. It scores each exit on things like distance, exit type and your last route, turns the scores into odds, and adjusts after each choice you make. Its memory is kept in your browser between games; you can wipe it from the menu.
 
+## Music
+
+The score is original and written in code, with no sound files. A tune in D minor is answered by its own reflection, where every step up becomes a step down: you are the tune, the AI is the answer. Rhythm and brightness follow the AI's strength.
+
 ## Files
 
 - `src/model.js`: the learning AI
@@ -48,6 +52,7 @@ Touch buttons appear on phones and tablets.
 - `src/levels.js`: levels 1 to 7
 - `src/prompts.js`: the words and riddles for level 7
 - `src/art.js`: all drawing
+- `src/music.js`: the score, played live by the browser
 - `src/game.js`: rules, controls and screens
 - `levels.html`: design for the first eleven levels (1 to 7 are in the game)
 
