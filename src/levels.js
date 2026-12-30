@@ -50,9 +50,9 @@
     },
     {
       id: 7, time: 'night', name: 'The last prompt', goal: 'Work out the prompt that shuts the AI down, and type it in.',
-      how: 'The engineers left a secret shutdown prompt with three missing words. Find the three computer screens, one on each floor. Each has a lead to one word. Then type the prompt at the console by the entrance. A wrong prompt makes the AI stronger.',
+      how: 'The engineers left a secret shutdown prompt with three missing words. Find the three computer screens, one on each floor. Each has a lead to one word. One of them is deeper inside: doors with a blue diamond lead to a second corridor behind the wall. The map shows both. Then type the prompt at the console by the entrance. A wrong prompt makes the AI stronger.',
       bonus: 'get it right the first time', start: 40, exits: [['stairs', 450], ['lift', 900], ['vent', 1350]],
-      floors: 3, roam: true, bluffs: 3, drones: 3, wrong: 8, win: 'The AI reads it, and goes quiet.'
+      floors: 3, roam: true, deep: [1], bluffs: 3, drones: 3, wrong: 8, win: 'The AI reads it, and goes quiet.'
     }
   ];
   if (typeof module !== 'undefined') module.exports = { LEVELS }; else root.Levels = LEVELS;

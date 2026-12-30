@@ -12,8 +12,8 @@
     { id: 'journalist', name: 'Journalist', text: 'Has contacts inside: five bluffs, not three', bluffs: 5 },
     { id: 'climber', name: 'Climber', text: 'Runs faster and climbs in half the time', speed: 1.12, climb: 2 }
   ];
-  const TRAVEL = { stairs: 1, lift: 0.5, vent: 1.5 };
-  const NAMES = { stairs: 'Stairs', lift: 'Lift', vent: 'Vent' };
+  const TRAVEL = { stairs: 1, lift: 0.5, vent: 1.5, door: 0.45 };
+  const NAMES = { stairs: 'Stairs', lift: 'Lift', vent: 'Vent', door: 'Door' };
 
   // ---------- saved between visits (this browser only) ----------
   const store = {
@@ -98,10 +98,27 @@
     }
     const drones = level ? level.drones ?? (level.sure ? 3 : 1) : FLOORS;
     for (let i = 0; i < drones; i++) { const f = level ? (level.floors ? i : 0) : i; g.drones.push({ floor: f, x: f ? 300 + Math.random() * 900 : 1100, dir: -1, home: 750, off: 0, dead: false, fall: 0, see: 0, turn: 0 }); }
+    g.z = 0; if (!level || level.deep) addDepth(level ? level.floors : FLOORS, level ? level.deep : [1, 3]);
     layers = null; if (level && level.rules) level.rules.setup?.(g, can);
     if (level) return newRound();
     visit();
   }
+  // ---------- depth: a front and a back corridor on every floor ----------
+  // Each slice is a world of its own, with its own exits, drones and explored floors. Going through
+  // a door swaps the whole slice, so the rest of the game only ever sees one.
+  function addDepth(floors, deep) {
+    const back = World.deepen(g.world, floors, deep); if (!back) return;
+    const drones = [];
+    for (let f = 0; f < floors; f++) if (f % 2 || f === floors - 1) drones.push({ floor: f, x: 300 + Math.random() * 900, dir: 1, home: 750, off: 0, dead: false, fall: 0, see: 0, turn: 0 });
+    g.slices = [{ world: g.world, drones: g.drones, known: g.known }, { world: back, drones, known: {} }];
+  }
+  const inSlice = s => (s.z || 0) === g.z; // is this station in the corridor the player is in?
+  function cross() {
+    const me = spot(); if (!calm) { const img = sheet(view.w, view.h, x => x.drawImage(canvas, 0, 0)); g.zoom = { img, t: 0, into: !g.z, x: (me.x - view.cam) * view.s, y: (me.y - 40 - view.shown) * view.s }; }
+    g.z = 1 - g.z; Object.assign(g, g.slices[g.z]); g.known[g.p.floor] ??= 9; layers = null;
+    beep(g.z ? 300 : 200, 0.35, 'triangle', g.z ? 150 : 420);
+  }
+
   const target = () => g.world.stations[g.step]; // undefined in most levels
 
   // Levels are played in rounds: every exit leads back to the start.
@@ -211,7 +228,8 @@
     const f = g.p.floor, goal = target();
     g.from = g.p.x; g.bluffed = false;
     g.exits = g.world.exits.filter(e => e.low === f || e.low === f - 1);
-    g.options = g.exits.map(e => { const dir = e.low === f ? 1 : -1; return { type: e.type, x: e.x, dir, toward: g.level && g.level.up ? dir === 1 : goal && !(g.level && g.level.rules) ? Math.sign(goal.floor - f) === dir : g.level.rounds ? e === g.exits[g.real] : true }; });
+    g.exits.push(...(g.world.passages || []).filter(d => d.floor === f));
+    g.options = g.exits.map(e => { if (e.door) return { type: 'door', x: e.x, dir: g.z ? -1 : 1, toward: !!goal && !inSlice(goal) }; const dir = e.low === f ? 1 : -1; return { type: e.type, x: e.x, dir, toward: g.level && g.level.up ? dir === 1 : goal && !(g.level && g.level.rules) ? Math.sign(goal.floor - f) === dir : g.level.rounds ? e === g.exits[g.real] : true }; });
     g.probs = g.brain.predict(g.options, g.from, W);
     if (g.level && g.level.power) { const s = g.probs.map(v => v ** 3), z = s.reduce((a, b) => a + b, 0); g.probs = g.base = s.map(v => v / z); }
     g.sure = Math.max(...g.probs); g.certain = !!(g.level && g.level.sure && g.sure >= g.level.sure); g.guarded = g.certain && g.sure > g.level.verySure;
@@ -311,10 +329,10 @@
   function context() {
     const p = g.p, near = (x, r = 30) => Math.abs(p.x - x) < r;
     if (g.npc && !g.disguise && !g.card && p.floor === 0 && near(g.npc.x, 45)) return { kind: 'swap' };
-    if (g.words) { const s = g.world.stations.find(s => s.floor === p.floor && near(s.x, 36)); if (s) return { kind: s.id, s }; }
+    if (g.words) { const s = g.world.stations.find(s => inSlice(s) && s.floor === p.floor && near(s.x, 36)); if (s) return { kind: s.id, s }; }
     const r = g.level && g.level.rules, a = r && r.act?.(g, can); if (a) return { kind: 'rule', ...a };
     const s = !g.words && !r && target();
-    if (s && s.floor === p.floor && near(s.x, 36)) return { kind: 'station', s };
+    if (s && inSlice(s) && s.floor === p.floor && near(s.x, 36)) return { kind: 'station', s };
     const l = g.world.lockers.find(l => l.floor === p.floor && near(l.x));
     if (l) return { kind: 'locker', l };
     const i = g.options.findIndex(o => near(o.x));
@@ -343,7 +361,7 @@
     p.safe = Math.max(0, p.safe - dt); g.stun = Math.max(0, g.stun - dt); g.shake = Math.max(0, g.shake - dt);
 
     // Floors stay dark until the player first travels to them. known: floor -> seconds since.
-    if (p.climb && !g.won && (!g.level || g.level.floors)) g.known[p.floor + p.climb.dir] ??= 0;
+    if (p.climb && !p.climb.e.door && !g.won && (!g.level || g.level.floors)) g.known[p.floor + p.climb.dir] ??= 0;
     for (const f in g.known) g.known[f] += dt;
 
     if (p.climb) {
@@ -352,7 +370,7 @@
         if (g.level) { if (g.won) return levelWon(); if (g.lose) return end(g.lose); }
         if (g.level && !g.level.floors) { if (g.level.bluffs && g.bluffs < g.level.rounds - g.fooled) end('bluffs'); else newRound(); return; }
         const vent = p.climb.e.type === 'vent';
-        p.floor += p.climb.dir; p.climb = null; p.safe = vent ? 2.5 : 1.2; visit(); g.level?.rules?.floor?.(g, can); if (mode !== 'play') return;
+        if (p.climb.e.door) cross(); else p.floor += p.climb.dir; p.climb = null; p.safe = vent ? 2.5 : 1.2; visit(); g.level?.rules?.floor?.(g, can); if (mode !== 'play') return;
       }
     } else {
       const c = context(), move = p.hidden ? 0 : ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * (g.level?.mirrored ? -1 : 1);
@@ -628,9 +646,9 @@
   const shape = () => ({ width: view.width, floors: mode === 'menu' || !g.level ? FLOORS : g.level.floors || 1 });
   const sheet = (w, h, paint) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); paint(c.getContext('2d'), c.width, c.height); return c; };
   function makeLayers() {
-    const time = timeNow(); real = TIMES[time]; fit();
+    const time = timeNow(); real = g.z ? Art.inner(TIMES[time]) : TIMES[time]; fit();
     document.documentElement.style.setProperty('--blue', real.ui[0]); document.documentElement.style.setProperty('--deep', real.ui[1]);
-    const S = view.s, room = p => sheet((W + 20) * S, SEAM * S, x => { x.scale(S, S); x.translate(10, 0); Art.building(x, g.world, p, shape()); });
+    const S = view.s, room = p => sheet((W + 20) * S, SEAM * S, x => { x.scale(S, S); x.translate(10, 0); Art.building(x, g.world, p, { ...shape(), inside: !!g.z }); });
     layers = [room(real), room(DREAM)];
     // The landscape only depends on the window size, so it is kept between levels.
     const h = (SEAM - view.top) * S, key = time + view.w + 'x' + Math.round(h);
@@ -649,7 +667,7 @@
     ctx.fillStyle = color; ctx.fillText(text, x, y);
   }
   // Where the player is on screen, including part-way through an exit.
-  function spot() { const p = g.p, k = p.climb ? p.climb.dir * p.climb.t / p.climb.len : 0; return { x: p.x, y: floorY(p.floor + k) }; }
+  function spot() { const p = g.p, k = p.climb && !p.climb.e.door ? p.climb.dir * p.climb.t / p.climb.len : 0; return { x: p.x, y: floorY(p.floor + k) }; }
 
   function draw(t) {
     if (!view.w || !g) return;
@@ -663,6 +681,7 @@
     view.cam = want - side;
     // rise: how far the building has sunk, so that the roof is in view from the top floor.
     const hidden = Math.max(0, view.top - floorY(shape().floors) + 34), rise = mode === 'menu' ? 0 : hidden * clamp((floorY(0) - spot().y) / (floorY(0) - floorY(FLOORS - 1)), 0, 1);
+    view.shown = view.top - rise;
     const top = view.top - rise, seam = (SEAM - view.top) * view.s, c = ctx, S = view.s, now = calm ? 0 : t, me = spot(), goal = target();
     const ox = -view.cam * S + (g.shake ? Math.sin(t * 70) * 6 * g.shake * S : 0), form = shape();
     // Landscape: far layers move less than near ones, which gives the depth.
@@ -706,7 +725,7 @@
       Art.ghost(c, g.look, { t, moving: !calm && mode === 'play' && !g.hold, dir: Math.sign(to - h.x) || 1 }); c.restore();
     }
     c.globalAlpha = 1;
-    for (const s of g.world.stations) if (visible(s.floor)) Art.station(c, s, real, g.words ? !s.done : s === goal, now);
+    for (const s of g.world.stations) if (inSlice(s) && visible(s.floor)) Art.station(c, s, real, g.words ? !s.done : s === goal, now);
     for (const h of g.ghosts) if (h.sealed) {
       const x = g.options[h.i].x, y = floorY(g.p.floor); c.fillStyle = '#ff6a72'; Art.rect(c, x - 30, y - 72, 60, 72, 3); c.globalAlpha = 0.45; c.fill(); c.globalAlpha = 1;
       c.strokeStyle = '#ff6a72'; c.lineWidth = 5; Art.line(c, x - 28, y - 68, x + 28, y - 4); Art.line(c, x + 28, y - 68, x - 28, y - 4);
@@ -727,7 +746,8 @@
       if (g.doubt) { c.fillStyle = '#24122f'; c.fillRect(me.x - 30, me.y - 72, 60, 8); c.fillStyle = '#ff3344'; c.fillRect(me.x - 30, me.y - 72, 60 * g.doubt, 8); } }
     if (g.wave) { c.strokeStyle = '#fff'; c.lineWidth = 5; c.globalAlpha = 1 - g.wave.t / 0.6; c.beginPath(); c.ellipse(g.wave.x, g.wave.y, 40 + g.wave.t * (g.wave.size || 1500), 34, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
     if (!g.p.hidden) {
-      c.save(); c.translate(me.x, me.y); c.globalAlpha = g.p.climb ? 0.5 : g.p.safe && !g.boss?.dying && !g.level?.hush && !calm && Math.sin(t * 20) > 0 ? 0.65 : 1;
+      const deep = g.p.climb && g.p.climb.e.door ? Math.min(1, g.p.climb.t / g.p.climb.len) : 0; // walking into the picture, or out of it
+      c.save(); c.translate(me.x, me.y - (g.z ? 0 : 14 * deep)); c.scale(1 + (g.z ? 0.3 : -0.42) * deep, 1 + (g.z ? 0.3 : -0.42) * deep); c.globalAlpha = deep ? 1 - 0.4 * deep : g.p.climb ? 0.5 : g.p.safe && !g.boss?.dying && !g.level?.hush && !calm && Math.sin(t * 20) > 0 ? 0.65 : 1;
       Art.person(c, g.look, mine, { t, moving: g.p.moving && !calm, dir: g.p.dir }); c.restore();
     } else { c.fillStyle = '#fff'; Art.dot(c, me.x - 4, me.y - 44, 2.5); Art.dot(c, me.x + 5, me.y - 44, 2.5); }
     const rules = mode !== 'menu' && g.level && g.level.rules, notes = [];
@@ -750,7 +770,7 @@
 
     // --- the AI's half
     clip(); c.setTransform(S, 0, 0, -S, ox, flip);
-    for (const s of g.world.stations) Art.station(c, s, DREAM, g.words ? !s.done : s === goal, now);
+    for (const s of g.world.stations) if (inSlice(s)) Art.station(c, s, DREAM, g.words ? !s.done : s === goal, now);
     const y = floorY(g.p.floor);
     if (g.level && g.level.id === 1 && mode !== 'menu') {
       // A door with nothing above it. Faint until someone knocks.
@@ -799,21 +819,57 @@
       if (g.score) for (let i = 0; i < g.level.choices; i++) { const u = view.d / S, r = 10 * u, gap = 28 * u, x = (left + right) / 2 + (i - (g.level.choices - 1) / 2) * gap; c.beginPath(); c.arc(x, top + 112 * u, r, 0, 7); c.fillStyle = i >= g.score.length ? '#4a2856' : g.score[i] ? coral : '#ffe14a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
       // Dark floors: say which one holds the target, but not where on it.
       if (!g.level || g.level.floors) for (let f = 1; f < (g.level ? g.level.floors : FLOORS); f++) if (g.known[f] === undefined && !(g.hold && Math.abs(floorY(f) - 64 - top - (low ? 20 : 70) / S * view.d) < 34 / S * view.d)) {
-        const here = (g.words ? g.world.stations.some(s => s.floor === f && !s.done) : goal && goal.floor === f) && !(g.npc && !g.disguise); label(here ? `Floor ${f}: ${(g.words ? 'Screen' : goal.name).toLowerCase()} is here` : `Floor ${f}`, (left + right) / 2, floorY(f) - 64, here ? '#1a1500' : '#fff', 15, here ? '#ffe14a' : undefined);
+        const here = (g.words ? g.world.stations.some(s => inSlice(s) && s.id === 'screen' && s.floor === f && !s.done) : goal && inSlice(goal) && goal.floor === f) && !(g.npc && !g.disguise); label(here ? `Floor ${f}: ${(g.words ? 'Screen' : goal.name).toLowerCase()} is here` : `Floor ${f}`, (left + right) / 2, floorY(f) - 64, here ? '#1a1500' : '#fff', 15, here ? '#ffe14a' : undefined);
       }
       for (const [text, x, y] of notes) label(text, x, y, '#1a1500', 20, '#ffe14a');
       const c1 = !g.p.climb && !g.hold && context(); let hint = '';
       if (g.p.hidden) hint = 'E: step out';
       else if (!g.hold && prey()) hint = 'E: destroy drone';
       else if (c1) hint = c1.kind === 'station' ? (c1.s.id === 'core' ? 'Hold E: open the core' : 'Hold E: ' + c1.s.verb.toLowerCase())
-        : c1.kind === 'rule' ? 'E: ' + c1.hint : c1.kind === 'locker' ? 'E: hide' : c1.kind === 'screen' ? 'E: read the screen' : c1.kind === 'console' ? 'E: type the prompt' : c1.kind === 'swap' ? 'E: swap jackets' : c1.shut ? c1.shut : (c1.sealed ? 'Sealed. Hold ' : 'Press ') + (c1.o.dir > 0 ? '▲ ' : '▼ ') + (c1.sealed ? 'to break it' : 'for the ' + NAMES[c1.o.type].toLowerCase());
+        : c1.kind === 'rule' ? 'E: ' + c1.hint : c1.kind === 'locker' ? 'E: hide' : c1.kind === 'screen' ? 'E: read the screen' : c1.kind === 'console' ? 'E: type the prompt' : c1.kind === 'swap' ? 'E: swap jackets' : c1.shut ? c1.shut : c1.o && c1.o.type === 'door' ? (c1.sealed ? 'Sealed. Hold ' : 'Press ') + (g.z ? '▼ to go back out' : '▲ to go deeper inside') : (c1.sealed ? 'Sealed. Hold ' : 'Press ') + (c1.o.dir > 0 ? '▲ ' : '▼ ') + (c1.sealed ? 'to break it' : 'for the ' + NAMES[c1.o.type].toLowerCase());
       const tip = step(); if (tip && !g.p.hidden && (!hint || tip.n === 2 || (c1 && c1.kind === 'locker' && !prey()))) hint = tip.text;
       if (hint && !g.level?.hush) { if (matchMedia('(pointer:coarse)').matches) hint = hint.replace('E:', 'Act:'); const half = Math.max(80, hint.length * 4 * view.d / S); label(hint, clamp(me.x, left + half, right - half), Math.max(16, me.y - 88), '#1a1500', 15, '#ffe14a'); }
-      const aim = g.card ? { floor: 0, x: 28, name: 'Way out' } : g.npc && !g.disguise ? { floor: 0, x: g.npc.x, name: 'Cleaner' } : goal || (g.level && g.level.id === 1 && g.options.every((o, i) => i === g.ghosts[0].i || o.x > right) && { floor: 0, x: 600, name: 'Open door' }) || (g.level && g.level.rounds && { floor: 0, x: g.options[g.real].x, name: 'Yellow door' }) || (rules && !g.p.climb && rules.marks?.(g).length && { floor: 0, x: g.options[rules.marks(g)[0]].x, name: 'Yellow door' });
+      const aim = g.card ? { floor: 0, x: 28, name: 'Way out' } : g.npc && !g.disguise ? { floor: 0, x: g.npc.x, name: 'Cleaner' } : goal && !inSlice(goal) ? (way => way && { floor: g.p.floor, x: way.x, name: g.z ? 'Way out' : 'Way in' })(g.world.passages.find(d => d.floor === g.p.floor)) : goal || (g.level && g.level.id === 1 && g.options.every((o, i) => i === g.ghosts[0].i || o.x > right) && { floor: 0, x: 600, name: 'Open door' }) || (g.level && g.level.rounds && { floor: 0, x: g.options[g.real].x, name: 'Yellow door' }) || (rules && !g.p.climb && rules.marks?.(g).length && { floor: 0, x: g.options[rules.marks(g)[0]].x, name: 'Yellow door' });
       if (aim && g.known[aim.floor] !== undefined && (aim.x < left || aim.x > right)) label(aim.x < left ? '◀ ' + aim.name : aim.name + ' ▶', aim.x < left ? left + 60 / S * view.d : right - 60 / S * view.d, floorY(aim.floor) - 40, '#1a1500', 14, '#ffe14a');
     }
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#ffe3cf'; c.fillRect(0, seam - view.d, view.w, 2 * view.d);
+    if (g.z && mode !== 'menu') { // pillars of the front wall pass close to the camera
+      c.fillStyle = '#05020a'; c.globalAlpha = 0.5; for (let x = -200; x < W + 400; x += 420) { const at = (x - view.cam * 1.5 + 200) * S; if (at > -60 * S && at < view.w) { c.fillRect(at, (floorY(g.p.floor + 1) - top) * S, 26 * S, (World.FLOOR_H + 6) * S); } } c.globalAlpha = 1;
+    }
+    if (mode !== 'menu') drawMap(c, rules);
+    if (g.zoom) { // the camera goes through the door
+      const q = g.zoom, k = q.t / 0.55, e = k * k * (3 - 2 * k), s = q.into ? 1 + 2.2 * e : 1 - 0.45 * e; c.save(); c.beginPath(); c.rect(0, 0, view.w, view.h); c.clip(); c.globalAlpha = 1 - e; c.translate(q.x, q.y); c.scale(s, s); c.drawImage(q.img, -q.x, -q.y); c.restore();
+    }
     if (g.old) { const left = 1 - (t - g.old.from) / 1.5; if (left > 0) { c.globalAlpha = left; c.drawImage(g.old, 0, 0); c.globalAlpha = 1; } else g.old = null; }
+  }
+
+  // The map, in the top right corner. Each floor is a row. Where the building has depth, a row has two
+  // lanes: the corridor deeper inside is above the front one, and blue lines are the doors between them.
+  function drawMap(c, rules) {
+    const l = g.level, floors = l ? l.floors || 1 : FLOORS, wide = view.width; if (l && l.hush || floors === 1 && view.w / view.s >= wide) return;
+    const u = view.d, low = lowScreen(), deep = !!g.slices, w = (low ? 120 : 138) * u, lane = (deep ? low ? 4.5 : 6 : low ? 7 : 9) * u, h = (deep ? lane * 2 + u : lane) + 3 * u;
+    const pad = 7 * u, nums = floors > 1 ? 13 * u : 0, line = 15 * u, H = floors * h, X = view.w - w - pad - 8 * u, Y = 8 * u + pad, goal = target();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b0614'; c.globalAlpha = 0.82; Art.rect(c, X - pad - nums, Y - pad, w + nums + 2 * pad, H + 2 * pad + line, 6 * u); c.fill(); c.globalAlpha = 1; c.textBaseline = 'middle';
+    const px = x => X + w * x / wide, py = (f, z) => Y + H - (f + 1) * h + (deep && !z ? lane + u : 0), mid = (f, z) => py(f, z) + lane / 2;
+    const box = (x, y, r) => { c.fillStyle = '#ffe14a'; c.fillRect(x - r * u, y - r * u, 2 * r * u, 2 * r * u); };
+    for (let f = 0; f < floors; f++) {
+      if (nums) { c.fillStyle = f === g.p.floor ? '#ffe14a' : '#a99bc4'; c.font = `600 ${(low ? 8.5 : 10) * u}px Barlow, sans-serif`; c.textAlign = 'center'; c.fillText(f, X - nums * 0.6, py(f, 1) + (h - 3 * u) / 2); }
+      for (const z of deep ? [1, 0] : [0]) {
+        const here = z === g.z, slice = deep ? g.slices[z] : g, seen = (here ? g.known : slice.known)[f] !== undefined, y = py(f, z);
+        c.fillStyle = here && f === g.p.floor ? '#8a72c9' : seen ? (z ? '#31597a' : '#574580') : '#2a2140'; c.fillRect(X, y, w, lane);
+        if (goal && !g.words && (goal.z || 0) === z && goal.floor === f) { c.strokeStyle = '#ffe14a'; c.lineWidth = 1.5 * u; c.strokeRect(X - u, y - u, w + 2 * u, lane + 2 * u); }
+        if (!seen) continue;
+        c.fillStyle = '#e6dcf7'; for (const e of slice.world.exits) if (e.low === f && e.x < wide) c.fillRect(px(e.x) - u * 0.75, y, 1.5 * u, lane);
+        for (const q of g.world.stations) if ((q.z || 0) === z && q.floor === f && !q.done && (q === goal || g.words)) box(px(q.x), y + lane / 2, 2.6);
+      }
+      if (deep && (g.slices[0].known[f] ?? g.slices[1].known[f]) !== undefined) for (const d of g.world.passages) if (d.floor === f) { c.fillStyle = '#8fe6ff'; c.fillRect(px(d.x) - 1.5 * u, py(f, 1), 3 * u, lane * 2 + u); }
+    }
+    const f = g.p.floor, y = mid(f, g.z);
+    if (!g.p.climb) { if (rules) for (const i of rules.marks?.(g) || []) box(px(g.options[i].x), y, 3); if (l && l.rounds) box(px(g.options[g.real].x), y, 3); for (const k of g.ghosts) { c.fillStyle = '#ff5a66'; Art.dot(c, px(k.x), y, 3 * u); } }
+    const mx = px(g.p.x), pulse = calm ? 0 : (g.t * 1.2) % 1; c.fillStyle = '#fff'; Art.dot(c, mx, y, 4.6 * u); c.fillStyle = '#ff9d00'; Art.dot(c, mx, y, 3 * u);
+    c.strokeStyle = '#fff'; c.lineWidth = 1.2 * u; c.globalAlpha = 1 - pulse; c.beginPath(); c.arc(mx, y, (4 + 7 * pulse) * u, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = '#fff'; c.font = `600 ${11.5 * u}px Barlow, sans-serif`; c.textAlign = 'left'; c.fillText(floors === 1 ? 'You are here' : `Floor ${f}${deep ? g.z ? ', deeper inside' : ', front corridor' : ''}`, X - nums, Y + H + line * 0.6);
+    c.restore();
   }
 
   function hud() {
@@ -825,7 +881,7 @@
       : l.id === 5 ? (g.card ? 'Get back to the front door' : g.disguise ? 'Take the keycard upstairs' : 'Swap jackets with the cleaner') + (g.clock < l.shift ? `. Shift ends in ${Math.ceil(l.shift - g.clock)}` : '')
       : l.id === 7 ? (g.step < 3 ? `Find the leads: ${g.world.stations.filter(s => s.done).length} of 3 screens read` : 'Type the prompt at the console by the entrance')
       : l.choices ? `Choice ${Math.min(l.choices, g.score.length + 1)} of ${l.choices}. It guessed ${g.hits}, limit ${l.allowed}` : l.id === 3 ? g.teach ? 'Trick the red ghost into going the wrong way' : `Times you fooled it: ${g.fooled} of ${l.rounds}`
-      : g.certain ? g.guarded ? `It is ${Math.round(g.sure * 100)}% sure, so it locks your door. Leave by another` : `It is ${Math.round(g.sure * 100)}% sure. Leave by another exit, or repeat for the bonus` : `Use the same exit every time: ${Math.floor(g.sure * 100)}% sure, needs 70%`) : `${s.verb}: ${d ? Math.abs(d) + (Math.abs(d) > 1 ? ' floors ' : ' floor ') + (d > 0 ? 'up' : 'down') : 'this floor'}`;
+      : g.certain ? g.guarded ? `It is ${Math.round(g.sure * 100)}% sure, so it locks your door. Leave by another` : `It is ${Math.round(g.sure * 100)}% sure. Leave by another exit, or repeat for the bonus` : `Use the same exit every time: ${Math.floor(g.sure * 100)}% sure, needs 70%`) : `${s.verb}: ${d ? Math.abs(d) + (Math.abs(d) > 1 ? ' floors ' : ' floor ') + (d > 0 ? 'up' : 'down') : 'this floor'}${inSlice(s) ? '' : g.z ? ', front corridor' : ', deeper inside'}`;
     if ($('goal').textContent !== text) $('goal').textContent = text;
   }
 
@@ -857,6 +913,7 @@
   requestAnimationFrame(function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (g.burst && (g.burst.t += dt) > 0.7) g.burst = null;
+    if (g.zoom && (g.zoom.t += dt) > 0.55) g.zoom = null;
     if (g.slow) g.slow = Math.max(0, g.slow - dt);
     if (mode === 'play') update(g.slow ? dt * 0.3 : dt);
     mood(); hud(); draw(now / 1000); requestAnimationFrame(frame);

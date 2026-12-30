@@ -143,3 +143,16 @@ test('what it learned in earlier levels makes it better at guessing you', () => 
   assert.ok(full > fresh && half >= fresh);
   assert.deepEqual(teacher.recall(0).w, new Model().w);
 });
+
+test('the back corridor always connects, and nothing in it overlaps', () => {
+  for (const [floors, deep] of [[World.FLOORS, [1, 3]], [3, [1]]]) for (let i = 0; i < 400; i++) {
+    const w = World.build(); if (floors === 3) { w.exits = w.exits.filter(e => e.low < 2); w.stations = [0, 1, 2].map(f => { const used = w.exits.filter(e => e.low === f || e.low === f - 1).map(e => e.x); return { id: 'screen', floor: f, x: World.SLOTS.find(x => !used.includes(x) && (f || x > 600)) }; }); }
+    const back = World.deepen(w, floors, deep); assert.ok(back);
+    assert.ok(back.passages.length >= Math.min(floors, 5));
+    [w, back].forEach((s, z) => { for (let f = 0; f < floors; f++) {
+      const xs = [...s.exits.filter(e => e.low === f || e.low === f - 1), ...s.passages.filter(d => d.floor === f), ...s.lockers.filter(l => l.floor === f), ...s.stations.filter(q => (q.z || 0) === z && q.floor === f)].map(o => o.x);
+      assert.ok(xs.every(Number.isFinite)); assert.equal(new Set(xs).size, xs.length);
+    } });
+    deep.forEach(k => assert.equal(w.stations[k].z, 1));
+  }
+});

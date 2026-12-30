@@ -42,6 +42,27 @@
     return { exits, stations, lockers };
   }
 
-  const api = { W, FLOOR_H, FLOORS, SEAM, SLOTS, floorY, build };
+  // Gives the building depth: a second slice behind the front one, with its own exits and lockers,
+  // and doors that lead between the two. Stations are shared by both slices; z says which one they are in.
+  // floors: how many are used. deep: indexes of the stations that move to the back.
+  function deepen(front, floors, deep, rnd = Math.random) {
+    const used = (exits, f) => exits.filter(e => e.low === f || e.low === f - 1).map(e => e.x);
+    for (let tries = 0; tries < 500; tries++) {
+      const exits = build(rnd).exits.filter(e => e.low < floors - 1), stations = front.stations.map((s, i) => ({ s, z: deep.includes(i) ? 1 : 0, x: s.x }));
+      const free = [0, 1].map(z => Array.from({ length: floors }, (_, f) => shuffle(SLOTS.filter(x => !used(z ? exits : front.exits, f).includes(x) && !(f === 0 && x === 150)), rnd)));
+      let ok = true;
+      for (const q of stations) { const list = free[q.z][q.s.floor]; if (!q.z) { free[0][q.s.floor] = list.filter(x => x !== q.x); continue; } q.x = list.pop(); if (q.x === undefined) ok = false; }
+      const passages = [];
+      for (let f = 0; f < floors; f++) { const x = free[0][f].find(v => free[1][f].includes(v)); if (x === undefined) continue; passages.push({ type: 'door', door: true, x, floor: f }); for (const z of [0, 1]) free[z][f] = free[z][f].filter(v => v !== x); }
+      if (!ok || passages.length < Math.min(floors, 5)) continue;
+      for (const q of stations) { q.s.z = q.z; q.s.x = q.x; }
+      const lockers = z => free[z].flatMap((xs, floor) => xs.slice(0, 2).map(x => ({ floor, x })));
+      front.passages = passages; front.lockers = [...lockers(0), ...front.lockers.filter(l => l.floor >= floors)];
+      return { exits, passages, lockers: lockers(1), stations: front.stations };
+    }
+    return null;
+  }
+
+  const api = { W, FLOOR_H, FLOORS, SEAM, SLOTS, floorY, build, deepen };
   if (typeof module !== 'undefined') module.exports = api; else root.World = api;
 })(globalThis);

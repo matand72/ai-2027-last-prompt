@@ -2,14 +2,14 @@
 // Each exit gets a score from a few features; softmax turns scores into odds,
 // and every real choice nudges the weights (multinomial logistic regression).
 (function (root) {
-  const TYPES = ['stairs', 'lift', 'vent'];
-  const START = { near: 1.4, goal: 1.6, same: 0, habit: 0, follow: 0, plan: 0, side: 0, stairs: 0, lift: 0, vent: 0 };
+  const TYPES = ['stairs', 'lift', 'vent', 'door']; // door: a way between the front and back corridor
+  const START = { near: 1.4, goal: 1.6, same: 0, habit: 0, follow: 0, plan: 0, side: 0, stairs: 0, lift: 0, vent: 0, door: 0 };
   const RATE = 0.7, KEEP = 0.99, FADE = 0.88;
 
   class Model {
     constructor(saved) {
       this.w = { ...START, ...(saved && saved.w) };
-      this.count = { stairs: 0, lift: 0, vent: 0, ...(saved && saved.count) };
+      this.count = { stairs: 0, lift: 0, vent: 0, door: 0, ...(saved && saved.count) };
       this.pair = { ...(saved && saved.pair) };
       this.trip = { ...(saved && saved.trip) }; // the last two routes, and what came next
       this.last = (saved && saved.last) || null;
@@ -32,7 +32,7 @@
         follow: rowSum ? row[TYPES.indexOf(o.type)] / rowSum : 0,
         plan: planSum ? plan[TYPES.indexOf(o.type)] / planSum : 0,
         side: this.lastSide && Math.sign(o.x - from) === this.lastSide ? 1 : 0,
-        stairs: +(o.type === 'stairs'), lift: +(o.type === 'lift'), vent: +(o.type === 'vent')
+        stairs: +(o.type === 'stairs'), lift: +(o.type === 'lift'), vent: +(o.type === 'vent'), door: +(o.type === 'door')
       };
     }
 
@@ -73,7 +73,7 @@
       if (w.plan > 0.4) add(w.plan * 1.5, 'You follow a pattern, even when you try not to', '');
       add(w.side, 'You keep going the same way', 'You double back');
       const fav = TYPES.map(t => [t, w[t]]).sort((a, b) => b[1] - a[1])[0];
-      add(Math.max(0, fav[1]) * 1.5, { stairs: 'You trust the stairs', lift: 'You like the lift', vent: 'You hide in the vents' }[fav[0]], '');
+      add(Math.max(0, fav[1]) * 1.5, { stairs: 'You trust the stairs', lift: 'You like the lift', vent: 'You hide in the vents', door: 'You slip behind the wall' }[fav[0]], '');
       return out.sort((a, b) => b.strength - a.strength);
     }
 
@@ -92,7 +92,7 @@
   // How much a choice helps (+) or hurts (-) the AI, judged only against
   // the other exits that lead the same way.
   function insight(options, probs, chosen) {
-    const peers = options.map((o, i) => i).filter(i => options[i].dir === options[chosen].dir);
+    const peers = options.map((o, i) => i).filter(i => options[i].dir === options[chosen].dir && (options[i].type === 'door') === (options[chosen].type === 'door'));
     const share = probs[chosen] / peers.reduce((s, i) => s + probs[i], 0);
     return Math.max(-9, Math.min(14, 11 * Math.log(share * peers.length)));
   }

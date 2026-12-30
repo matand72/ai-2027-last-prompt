@@ -50,6 +50,10 @@ Open `index.html` in a browser. There is nothing to install or build.
 
 Touch buttons appear on phones and tablets.
 
+## Depth and the map
+
+In level 7 and the full heist the building has two corridors on every floor. Doors with a blue diamond lead from the front corridor to the one deeper inside, which has its own stairs, lifts, drones and rooms. The map in the corner shows both corridors, every floor, and where you are.
+
 ## How the AI works
 
 `src/model.js` is a small model that really learns, inside the browser. It scores each exit on things like distance, exit type and your last route, turns the scores into odds, and adjusts after each choice you make. It also notices patterns over three routes in a row.
