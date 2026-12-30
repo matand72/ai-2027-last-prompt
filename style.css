@@ -93,8 +93,8 @@ kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background
   #goal{grid-column:2;grid-row:1;order:0;font-size:17px;max-width:44vw}
   .si{flex-wrap:nowrap;gap:6px}.si label{font-size:12px}.si progress{height:9px}.si b{font-size:13px}
   .stats button{min-height:36px}
-  #pad{position:absolute;left:0;right:0;bottom:0;background:none;pointer-events:none;padding:8px 10px}
-  #pad button{flex:0 0 clamp(50px,8.6vw,72px);min-height:52px;font-size:14px;pointer-events:auto;background:#2c0b1fb8;box-shadow:inset 0 0 0 1.5px #ffffff4d}
+  #pad{position:absolute;left:0;right:0;bottom:0;background:none;pointer-events:none;padding:4px 10px}
+  #pad button{flex:0 0 clamp(50px,8.6vw,72px);min-height:46px;font-size:14px;pointer-events:auto;background:#2c0b1fb8;box-shadow:inset 0 0 0 1.5px #ffffff4d}
   #pad .now{background:var(--sun)}
   #pad [data-k=right]{margin-right:auto}
   #stage:has(.mid:not([hidden])) ~ #pad{display:none}

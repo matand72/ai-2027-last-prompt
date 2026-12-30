@@ -569,11 +569,14 @@
     canvas.width = r.width * d; canvas.height = r.height * d;
     view = { ...view, w: canvas.width, h: canvas.height, d }; layers = null;
   }
+  // A phone held sideways: a closer look, and touch buttons that cover the bottom corners.
+  const lowScreen = () => view.w > view.h && view.h < 430 * view.d;
   // The menu shows the whole building. In play people keep a readable size, and in the full heist
   // the building sinks into the water as you climb (see draw), so the floors above come into view.
   function fit() {
-    const l = mode !== 'menu' && g.level, near = view.h / 788, tall = l && (l.floors || 1) * World.FLOOR_H + (l.sky || 190) + STRIP;
-    view.s = mode === 'menu' ? view.h / (SEAM + STRIP) : l ? Math.max(near, Math.min(view.h / tall, view.w / (l.width ? l.width + 20 : 1330))) : near;
+    const l = mode !== 'menu' && g.level, low = lowScreen(), near = view.h / (low ? 540 : 788), tall = l && (l.floors || 1) * World.FLOOR_H + (l.sky || (low ? 100 : 190)) + STRIP;
+    view.s = mode === 'menu' ? view.h / (SEAM + STRIP) : l ? Math.max(near, Math.min(view.h / tall, view.w / (l.width ? l.width + 20 : low ? 980 : 1330))) : near;
+    if (l && low && l.sky) view.s = view.h / tall;
     view.width = l && l.width || W; view.top = SEAM + STRIP - view.h / view.s;
   }
   const shape = () => ({ width: view.width, floors: mode === 'menu' || !g.level ? FLOORS : g.level.floors || 1 });
@@ -722,8 +725,8 @@
 
     // --- text, upright in both halves
     c.setTransform(S, 0, 0, S, ox, -top * S);
-    const secret = g.level && (g.level.choices || g.level.secret), blind = g.level && g.level.ghost === 'none' && !secret;
-    if ((!g.p.climb || secret) && !g.disguise && !blind) g.options.forEach((o, i) => { const top = secret ? g.p.climb && g.probs[i] === g.sure : g.dark ? g.probs[i] === g.sure : g.ghosts.some(h => h.i === i); label(secret && !g.p.climb ? '?' : Math.round(g.probs[i] * 100) + '%', o.x, SEAM + 84 - rise, top ? '#2a0410' : '#ffd5d7', 15, top ? '#ff6a72' : '#54162f'); });
+    const low = lowScreen() && mode !== 'menu', secret = g.level && (g.level.choices || g.level.secret), blind = g.level && g.level.ghost === 'none' && !secret;
+    if ((!g.p.climb || secret) && !g.disguise && !blind) g.options.forEach((o, i) => { const top = secret ? g.p.climb && g.probs[i] === g.sure : g.dark ? g.probs[i] === g.sure : g.ghosts.some(h => h.i === i); label(secret && !g.p.climb ? '?' : Math.round(g.probs[i] * 100) + '%', o.x, SEAM + (low ? 13 / S * view.d : 84) - rise, top ? '#2a0410' : '#ffd5d7', 15, top ? '#ff6a72' : '#54162f'); });
     const left = view.cam + side, right = view.cam + span;
     if (mode !== 'menu') {
       const fy = floorY(g.p.floor), coral = '#ff6a72', dark = '#2a0410', edge = 78 / S * view.d;
@@ -738,13 +741,13 @@
         const call = (text, x, row, ink, bg) => { const by = fy - 82 - row * tall; c.strokeStyle = bg; c.lineWidth = 3; Art.line(c, x, by, x, fy - 58); const half = text.length * 3.7 * view.d / S; label(text, clamp(x, left + half, Math.max(left + half, right - half)), by, ink, 15, bg); };
         call('It will lock this door', ex, 2, dark, coral); call('The AI’s guess about you', h.x, 1, dark, coral); call('You', me.x, 0, '#1a1500', '#ffe14a');
       }
-      if (g.hold) label(matchMedia('(pointer:coarse)').matches ? 'Press ◀ or ▶ to begin' : 'Press an arrow key to begin', (left + right) / 2, top + 70 / S * view.d, '#1a1500', 18, '#ffe14a');
-      label('AI’s guess', right - 46 / S * view.d, SEAM + 113 - rise, '#ffd5d7', 13, '#2c0b1f'); label('The real building', left + 74 / S * view.d, top + 14 / S * view.d, '#fff', 13, real.ui[1]);
+      if (g.hold) label(matchMedia('(pointer:coarse)').matches ? 'Press ◀ or ▶ to begin' : 'Press an arrow key to begin', (left + right) / 2, top + (low ? 20 : 70) / S * view.d, '#1a1500', low ? 14 : 18, '#ffe14a');
+      if (!low) label('AI’s guess', right - 46 / S * view.d, SEAM + 113 - rise, '#ffd5d7', 13, '#2c0b1f'); label('The real building', left + 74 / S * view.d, top + 14 / S * view.d, '#fff', 13, real.ui[1]);
       if (g.npc && !(g.npc.x < left || g.npc.x > right)) label(g.disguise ? 'It thinks this is you' : 'Cleaner', g.npc.x, floorY(0) - (g.disguise ? 118 : 84), g.disguise ? dark : '#1a1500', 14, g.disguise ? coral : '#ffe14a');
       if (g.level && g.level.id === 1 && !g.p.climb) g.options.forEach((o, i) => { if (g.ghosts[0].i !== i && Math.abs(o.x - g.p.x) > 30 && o.x > left && o.x < right) label('Open', o.x, floorY(0) - 92, '#1a1500', 15, '#ffe14a'); });
       if (g.score) for (let i = 0; i < g.level.choices; i++) { const u = view.d / S, r = 10 * u, gap = 28 * u, x = (left + right) / 2 + (i - (g.level.choices - 1) / 2) * gap; c.beginPath(); c.arc(x, top + 112 * u, r, 0, 7); c.fillStyle = i >= g.score.length ? '#4a2856' : g.score[i] ? coral : '#ffe14a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
       // Dark floors: say which one holds the target, but not where on it.
-      if (!g.level || g.level.floors) for (let f = 1; f < (g.level ? g.level.floors : FLOORS); f++) if (g.known[f] === undefined) {
+      if (!g.level || g.level.floors) for (let f = 1; f < (g.level ? g.level.floors : FLOORS); f++) if (g.known[f] === undefined && !(g.hold && Math.abs(floorY(f) - 64 - top - (low ? 20 : 70) / S * view.d) < 34 / S * view.d)) {
         const here = (g.words ? g.world.stations.some(s => s.floor === f && !s.done) : goal && goal.floor === f) && !(g.npc && !g.disguise); label(here ? `Floor ${f}: ${(g.words ? 'Screen' : goal.name).toLowerCase()} is here` : `Floor ${f}`, (left + right) / 2, floorY(f) - 64, here ? '#1a1500' : '#fff', 15, here ? '#ffe14a' : undefined);
       }
       for (const [text, x, y] of notes) label(text, x, y, '#1a1500', 20, '#ffe14a');
