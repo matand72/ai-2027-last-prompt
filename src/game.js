@@ -549,7 +549,7 @@
     $('dialog').hidden = false; $('dBtns').querySelector('button:enabled').focus({ preventScroll: true }); $('dialog').scrollTop = 0;
   }
   const resume = () => { mode = 'play'; };
-  const pause = () => mode === 'play' && dialog('Paused', 'What the AI believes about you so far:', [['Keep going', resume], ['Quit to menu', showMenu]], g.brain.beliefs().slice(0, 3));
+  const pause = () => mode === 'play' && dialog('Paused', 'What the AI believes about you so far:', [['Keep going', resume], ...(canFill() ? [['Full screen', () => { fill(); resume(); }]] : []), ['Quit to menu', showMenu]], g.brain.beliefs().slice(0, 3));
 
   // ---------- level 7: leads and the console ----------
   const leads = () => g.world.stations.filter(s => s.done).map(s => s.word.lead);
@@ -609,8 +609,12 @@
     const m = $('memory'); m.textContent = model.seen ? `The AI remembers ${model.seen} of your choices.` : 'The AI has never seen you play.';
     if (model.seen) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Wipe its memory'; b.onclick = () => { model = new Model(); store.set('model', null); store.set('dodge', null); showMenu(); }; m.append(b); }
   }
+  // Phones: use the whole screen from the first tap on Play. It can be left as usual, and turned on again from Pause.
+  const canFill = () => !!document.fullscreenEnabled && !document.fullscreenElement && matchMedia('(pointer:coarse)').matches;
+  const fill = () => { try { document.documentElement.requestFullscreen({ navigationUI: 'hide' })?.catch(() => {}); } catch { /* not allowed here */ } };
+  let filled = false;
   function start() {
-    wake();
+    wake(); if (!filled && canFill()) { filled = true; fill(); }
     store.set('pick', pick); newGame(); $('menu').hidden = true; $('hud').hidden = $('pad').hidden = false; mode = 'play';
     const l = g.level, coarse = matchMedia('(pointer:coarse)').matches, off = (sel, hide) => document.querySelectorAll(sel).forEach(e => { e.hidden = hide; if (e.dataset.k) e.disabled = hide; });
     off('.for-si', !!(l && l.calm)); off('.for-bluff', !!l && !l.bluffs); off('.for-emp', !!l && (!g.emps || !g.drones.length)); off('.for-drones', !!l && !g.drones.length && !l.lives);
@@ -876,7 +880,7 @@
 
     // --- text, upright in both halves
     c.setTransform(S, 0, 0, S, ox, -top * S);
-    const mapStrip = maps().strip, mapEnd = mapStrip ? mapStrip.y + mapStrip.h : 0, holdY = Math.max(mapEnd + 20 * view.d, (lowScreen() ? 20 : 70) * view.d); // labels keep clear of the map
+    const mapStrip = maps().strip, mapEnd = mapStrip ? mapStrip.y + mapStrip.h : 0, holdY = Math.max(mapEnd + 20 * view.d, (lowScreen() ? 46 : 70) * view.d); // labels keep clear of the map
     const low = lowScreen() && mode !== 'menu', secret = g.level && (g.level.choices || g.level.secret), blind = g.level && g.level.ghost === 'none' && !secret;
     if ((!g.p.climb || secret) && !g.disguise && !blind) g.options.forEach((o, i) => { const top = secret ? g.p.climb && g.probs[i] === g.sure : g.dark ? g.probs[i] === g.sure : g.ghosts.some(h => h.i === i); label(secret && !g.p.climb ? '?' : Math.round(g.probs[i] * 100) + '%', o.x, SEAM + 84 - rise, top ? '#2a0410' : '#ffd5d7', 15, top ? '#ff6a72' : '#54162f'); });
     const left = view.cam + side, right = view.cam + span;
@@ -894,20 +898,20 @@
         call('It will lock this door', ex, 2, dark, coral); call('The AI’s guess about you', h.x, 1, dark, coral); call('You', me.x, 0, '#1a1500', '#ffe14a');
       }
       if (g.hold) label(matchMedia('(pointer:coarse)').matches ? 'Press ◀ or ▶ to begin' : 'Press an arrow key to begin', (left + right) / 2, top + holdY / S, '#1a1500', low ? 14 : 18, '#ffe14a');
-      label('AI’s guess', right - 46 / S * view.d, SEAM + 113 - rise, '#ffd5d7', 13, '#2c0b1f'); { const { strip } = maps(), under = strip && strip.x < 150 * view.d ? strip.h + 8 * view.d : 0; if (!(low && under)) label('The real building', left + 74 / S * view.d, top + (14 * view.d + under) / S, '#fff', 13, real.ui[1]); }
+      label('AI’s guess', right - 46 / S * view.d, SEAM + 113 - rise, '#ffd5d7', 13, '#2c0b1f'); { const { strip } = maps(), under = strip && strip.x < 150 * view.d ? strip.h + 8 * view.d : 0; if (!low) label('The real building', left + 74 / S * view.d, top + (14 * view.d + under) / S, '#fff', 13, real.ui[1]); }
       if (g.npc && !(g.npc.x < left || g.npc.x > right)) label(g.disguise ? 'It thinks this is you' : 'Cleaner', g.npc.x, floorY(0) - (g.disguise ? 118 : 84), g.disguise ? dark : '#1a1500', 14, g.disguise ? coral : '#ffe14a');
       if (g.level && g.level.id === 1 && !g.p.climb) g.options.forEach((o, i) => { if (g.ghosts[0].i !== i && Math.abs(o.x - g.p.x) > 30 && o.x > left && o.x < right) label('Open', o.x, floorY(0) - 92, '#1a1500', 15, '#ffe14a'); });
-      if (g.score) for (let i = 0; i < g.level.choices; i++) { const u = view.d / S, r = 10 * u, gap = 28 * u, x = (left + right) / 2 + (i - (g.level.choices - 1) / 2) * gap; c.beginPath(); c.arc(x, top + 112 * u, r, 0, 7); c.fillStyle = i >= g.score.length ? '#4a2856' : g.score[i] ? coral : '#ffe14a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
+      if (g.score) for (let i = 0; i < g.level.choices; i++) { const u = view.d / S, r = 10 * u, gap = 28 * u, x = (left + right) / 2 + (i - (g.level.choices - 1) / 2) * gap; c.beginPath(); c.arc(x, top + Math.max(112 * u, (mapEnd + 54 * view.d) / S), r, 0, 7); c.fillStyle = i >= g.score.length ? '#4a2856' : g.score[i] ? coral : '#ffe14a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
       // Dark floors: say which one holds the target, but not where on it.
       if (!g.level || g.level.floors) for (let f = 1; f < (g.level ? g.level.floors : FLOORS); f++) if (g.known[f] === undefined && !(g.hold && Math.abs((floorY(f) - 64 - top) * S - holdY) < 34 * view.d) && !(mapEnd && (floorY(f) - 64 - top) * S < mapEnd + 10 * view.d)) {
         const here = (g.words ? g.world.stations.some(s => inSlice(s) && s.id === 'screen' && s.floor === f && !s.done) : goal && inSlice(goal) && goal.floor === f) && !(g.npc && !g.disguise); label(here ? `Floor ${f}: ${(g.words ? 'Screen' : goal.name).toLowerCase()} is here` : `Floor ${f}`, (left + right) / 2, floorY(f) - 64, here ? '#1a1500' : '#fff', 15, here ? '#ffe14a' : undefined);
       }
       for (const [text, x, y] of notes) label(text, x, y, '#1a1500', 20, '#ffe14a');
       // Signs: every door says where it leads, and in a room everything says what it is for.
-      const by = !g.zoom && !g.p.climb && context(), clear = by ? 46 + 95 / S * view.d : 46, sign = (text, x, y, on) => { if (Math.abs(x - g.p.x) > (Math.abs(y - me.y + 88) < 14 ? clear : 46) && x > left + 20 && x < right - 20) label(text, x, y, on ? '#1a1500' : '#fff', 12.5, on ? '#ffe14a' : '#1c1228'); };
+      const by = !g.zoom && !g.p.climb && context(), clear = by ? 46 + 95 / S * view.d : 46, sign = (text, x, y, on) => { if (Math.abs(x - g.p.x) > (Math.abs(y - me.y + 88) < 34 ? clear : 46) && x > left + 20 && x < right - 20) label(text, x, y, on ? '#1a1500' : '#fff', 12.5, on ? '#ffe14a' : '#1c1228'); };
       if (!g.p.climb && !g.zoom && !g.level?.hush) {
         if (g.room) { const r = g.room, q = inRoom(), s = r.station, on = s ? !s.done && (g.words || s === goal) : r.find && !r.used; sign('Way out', r.x, fy - 86); for (const l of q.lockers) sign('Hide', l.x, fy - 84); if (on) sign(s ? s.verb : { aid: '+1 life', servers: 'AI −5%', supply: '+1 bluff', notes: 'Its next guess' }[r.kind], q.main, fy - 84, true); }
-        else for (const q of g.world.rooms) if (q.floor === g.p.floor) sign(q.name, q.x, fy - 97, wantedRoom(q));
+        else for (const q of g.world.rooms) if (q.floor === g.p.floor) sign(q.name, q.x, fy - Math.min(97, 118 - 1.6 * Math.max(14, 12.5 * view.d / S)), wantedRoom(q));
       }
       const c1 = !g.p.climb && !g.zoom && !g.hold && context(); let hint = '';
       if (g.p.hidden) hint = 'E: step out';
@@ -953,12 +957,12 @@
   // At the top: a plan of the floor you are on, seen from above, and a small building with every floor.
   // Tapping them, or pressing M, opens the full floor plan (see plan.js).
   function maps() {
-    const l = g.level, floors = l ? l.floors || 1 : FLOORS, u = view.d, low = lowScreen(), deep = !!g.slices, gap = 8 * u;
+    const l = g.level, floors = l ? l.floors || 1 : FLOORS, u = view.d, low = lowScreen(), deep = !!g.slices, gap = 8 * u, y0 = low ? 31 * u : gap; // held sideways, the goal is written along the top
     if (mode === 'menu' || l && l.hush) return {};
     const cell = (deep ? 31 : 40) * u, tower = floors > 1 && { w: 15 * u + cell * (deep ? 2 : 1) + 10 * u, cell, row: (low ? 10 : 13) * u, floors };
-    if (tower) { tower.x = view.w - tower.w - gap; tower.y = gap; tower.h = tower.row * floors + (deep ? 24 : 12) * u; }
-    const strip = (floors > 1 || l && l.id > 3 && !l.sky || view.w / view.s < view.width) && { room: (low ? 13 : 18) * u, hall: (low ? 10 : 13) * u };
-    if (strip) { const end = tower ? tower.x - 6 * u : view.w - gap; strip.w = Math.min((low ? 300 : 350) * u, end - gap); strip.x = end - strip.w; strip.y = gap; strip.h = (strip.room + strip.hall) * (deep ? 2 : 1) + 27 * u; }
+    if (tower) { tower.x = view.w - tower.w - gap; tower.y = y0; tower.h = tower.row * floors + (deep ? 24 : 12) * u; }
+    const strip = !(low && l && l.sky) && (floors > 1 || l && l.id > 3 && !l.sky || view.w / view.s < view.width) && { room: (low ? 13 : 18) * u, hall: (low ? 10 : 13) * u };
+    if (strip) { const end = tower ? tower.x - 6 * u : view.w - gap; strip.w = Math.min((low ? 300 : 350) * u, end - gap); strip.x = end - strip.w; strip.y = y0; strip.h = (strip.room + strip.hall) * (deep ? 2 : 1) + 27 * u; }
     return { tower, strip, deep, floors, u };
   }
   const write = (c, text, x, y, size, color, align = 'left') => { c.font = `600 ${size}px Barlow, sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = color; c.fillText(text, x, y); };
@@ -1098,6 +1102,7 @@
   });
 
   function hud() {
+    document.body.classList.toggle('reading', mode === 'map');
     if (mode === 'menu') return;
     const s = target(), si = Math.round(g.si), d = s ? s.floor - g.p.floor : 0, l = g.level;
     $('siBar').value = si; $('siNum').textContent = si + '%'; $('lives').textContent = g.lives; $('bluffs').textContent = g.bluffs; $('emps').textContent = g.emps;

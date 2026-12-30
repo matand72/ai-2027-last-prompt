@@ -58,7 +58,7 @@ In level 7 and the full heist the floors are longer, and every floor has a front
 
 At the top is a small map of your floor, and in taller buildings one that shows which floor you are on. Tap it, or press M, for the floor plan: the floor seen from above, drawn from the building itself, so every door you can use is on it. Drag or use the arrows to look around, and choose another floor on the left.
 
-On a phone the controls look like a handheld console: a cross for the left thumb, and Act, Bluff and EMP for the right.
+On a phone the controls look like a handheld console: a cross for the left thumb, and Act, Bluff and EMP for the right. Held sideways, the game uses the full height, and where the browser allows it the game goes full screen when you tap Play.
 
 ## How the AI works
 
