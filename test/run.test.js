@@ -168,3 +168,44 @@ test('long floors: two far-apart switches for each system, one in each corridor'
     } });
   }
 });
+
+const Rooms = require('../src/rooms.js'), Plan = require('../src/plan.js');
+const building = l => {
+  const width = l ? Math.max(World.W, l.width || World.W) : World.WIDE, floors = l ? l.floors || 1 : World.FLOORS, w = World.build(Math.random, l && l.exits, width);
+  if (l) { w.exits = w.exits.filter(e => e.low < Math.max(1, floors - 1)); w.stations = []; if (l.lockers) w.lockers = l.lockers.map(([floor, x]) => ({ floor, x })); if (l.power) w.stations = [{ id: 'power', floor: 0, x: l.power }]; if (l.card) w.stations = [{ id: 'card', floor: 1, x: l.card }]; }
+  if (l && l.roam) w.stations = [0, 1, 2].map(f => { const used = [...w.exits.filter(e => e.low === f || e.low === f - 1), ...w.lockers.filter(k => k.floor === f)].map(e => e.x); return { id: 'screen', floor: f, x: World.slotsFor(width).find(x => x > 150 && !used.includes(x)) }; });
+  const back = (!l || l.deep) && World.deepen(w, floors, l ? l.deep : [1, 3, 5, 6], Math.random, width), worlds = back ? [w, back] : [w];
+  Rooms.place(worlds, l, floors); return { worlds, floors, width: l ? l.width || World.W : width };
+};
+const onFloor = (w, f, z) => [...w.exits.filter(e => e.low === f || e.low === f - 1), ...(w.passages || []).filter(d => d.floor === f), ...w.lockers.filter(k => k.floor === f), ...w.rooms.filter(r => r.floor === f), ...w.stations.filter(s => !s.room && s.floor === f && (s.z || 0) === z)];
+
+test('from level 4 there are rooms, and no two doors share a place', () => {
+  for (const l of [...LEVELS, null]) for (let i = 0; i < 60; i++) {
+    const { worlds, floors } = building(l), n = worlds.reduce((s, w) => s + w.rooms.length, 0);
+    if (l && (l.id < 4 || l.id === 18)) assert.equal(n, 0); else assert.ok(n > 0, 'no rooms in level ' + (l ? l.id : 'heist'));
+    worlds.forEach((w, z) => { for (let f = 0; f < floors; f++) { const xs = onFloor(w, f, z).map(o => o.x); assert.equal(new Set(xs).size, xs.length, `level ${l && l.id} floor ${f}`); } });
+    if (!l) assert.ok(worlds[0].stations.every(s => s.room && worlds[s.z || 0].rooms.includes(s.room)));
+  }
+});
+
+test('everything in a room can be reached and told apart on any screen', () => {
+  for (const wide of [330, 549, 720, 1500]) for (let x = 150; x <= 2250; x += 150) for (const more of [{ find: true }, { station: {}, lockers: 1 }, { lockers: 2 }, {}]) {
+    const L = Math.max(0, Math.min(2400 - wide, x - wide / 2)), q = Rooms.layout({ x, floor: 0, lockers: 0, ...more }, L, L + wide), at = [x, ...(q.main === null ? [] : [q.main]), ...q.lockers.map(k => k.x)].sort((a, b) => a - b);
+    assert.ok(at[0] >= L + 24 && at.at(-1) <= L + wide - 24, `${wide} ${x} ${at}`);
+    for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 60, `${wide} ${x} ${JSON.stringify(more)} ${at}`);
+  }
+});
+
+test('the floor plan shows every door in the building, and its rooms never overlap', () => {
+  for (const l of [...LEVELS.filter(l => l.id > 3), null]) for (let i = 0; i < 25; i++) {
+    const { worlds, floors, width } = building(l);
+    for (let f = 0; f < floors; f++) {
+      const rows = worlds.map(w => ({ exits: w.exits.filter(e => e.low === f || e.low === f - 1), rooms: w.rooms.filter(r => r.floor === f), lockers: [] })), passages = (worlds[0].passages || []).filter(d => d.floor === f);
+      const m = Plan.layout({ width, floor: f, deep: worlds.length > 1, rows, passages });
+      for (const row of rows) { for (const r of row.rooms) assert.equal(m.cells.filter(q => q.room === r).length, 1); for (const e of row.exits) assert.equal(m.cells.filter(q => q.exit === e).length, 1); }
+      assert.equal(m.cells.filter(q => q.kind === 'pass').length, passages.length);
+      for (const q of m.cells) { assert.ok(q.x >= -0.01 && q.x + q.w <= m.w + 0.01 && q.w > 0 && q.h > 0); if (q.door !== undefined) assert.ok(q.door > q.x && q.door < q.x + q.w); }
+      const box = [...m.cells, ...m.halls]; for (let a = 0; a < box.length; a++) for (let b = a + 1; b < box.length; b++) { const p = box[a], q = box[b]; assert.ok(p.x + p.w <= q.x + 0.01 || q.x + q.w <= p.x + 0.01 || p.y + p.h <= q.y + 0.01 || q.y + q.h <= p.y + 0.01, `floor ${f}`); }
+    }
+  }
+});

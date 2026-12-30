@@ -121,7 +121,7 @@
       }
     },
     {
-      id: 19, forced: true, time: 'twilight', name: 'Last backup', goal: 'Cut ten copies before three get out.',
+      id: 19, side: [[0, 600, 'servers']], forced: true, time: 'twilight', name: 'Last backup', goal: 'Cut ten copies before three get out.',
       how: 'It knows it is losing, so it is copying itself out of the building. When a terminal lights up, run there and cut it before the bar is full. It starts each new copy where it thinks you cannot reach it in time. If three copies finish, it has escaped.',
       bonus: 'let nothing out', start: 750, exits: [['stairs', 300], ['lift', 900], ['vent', 1200]], lockers: [], drones: 0, ghost: 'none',
       fail: { escaped: ['It got out', 'Three copies of it are somewhere else now. You cannot cut them all.'] }, win: 'Every copy is cut. There is only one of it left, and it is upstairs.',
@@ -143,7 +143,7 @@
       }
     },
     {
-      id: 20, forced: true, time: 'eclipse', name: 'Superintelligence', goal: 'Defeat the AI. Strike its core three times.',
+      id: 20, side: [[0, 600, 'aid']], forced: true, time: 'eclipse', name: 'Superintelligence', goal: 'Defeat the AI. Strike its core three times.',
       how: 'This is all of it. It fires one beam where you stand and one where it expects you to dodge, and it remembers your dodges from one fight to the next. When a red wall comes, hide in a locker. When the eye opens wide, stand still. After a few attacks it overheats and its core drops into the room. Run there and strike.',
       controls: ['Strike the core: press E next to it', 'You have five lives'], touch: ['Strike the core: tap Act next to it', 'You have five lives'],
       bonus: 'win without losing a life', start: 750, exits: [['stairs', 300], ['lift', 900], ['vent', 1200]], lockers: [[0, 150], [0, 450], [0, 750], [0, 1050], [0, 1350]], drones: 0, ghost: 'none', lives: true, sky: 440,

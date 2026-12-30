@@ -189,24 +189,11 @@
       // cables sag along the ceiling
       c.strokeStyle = p.line; c.lineWidth = 2; for (let x = -40; x < width; x += 190) { const e = Math.min(width, x + 190), a = Math.max(0, x); c.beginPath(); c.moveTo(a, top + 6); c.quadraticCurveTo((a + e) / 2, top + 20 + (x * 7 + f * 40) % 13, e, top + 6); c.stroke(); }
     }
-    for (const d of w.passages || []) if (d.floor < floors && d.x < width) passage(c, d, p, o.inside);
     for (const e of w.exits) for (const f of [e.low, e.low + 1]) if (f < floors && e.x < width) exit(c, e, f, p);
     for (const l of w.lockers) if (l.floor < floors && l.x < width) {
       const y = floorY(l.floor); c.fillStyle = p.solid; rect(c, l.x - 17, y - 66, 34, 66, [5, 5, 0, 0]); c.fill();
       c.fillStyle = p.line; c.fillRect(l.x - 1, y - 62, 2, 62); c.fillStyle = p.rim; c.globalAlpha = 0.7; for (const k of [0, 5, 10]) { c.fillRect(l.x - 12, y - 56 + k, 8, 1.6); c.fillRect(l.x + 4, y - 56 + k, 8, 1.6); } c.globalAlpha = 1;
     }
-  }
-
-  // A door into the depth of the building: a short tunnel in perspective, with light at the far end.
-  function passage(c, d, p, inside) {
-    const y = floorY(d.floor), x = d.x, far = inside ? p.glow : ['#bff4ff', '#4f9fd0'];
-    c.fillStyle = p.solid; rect(c, x - 34, y - 80, 68, 80, 3); c.fill();
-    c.fillStyle = p.line; c.beginPath(); c.moveTo(x - 29, y - 75); c.lineTo(x - 13, y - 58); c.lineTo(x - 13, y - 15); c.lineTo(x - 29, y); c.fill(); c.beginPath(); c.moveTo(x + 29, y - 75); c.lineTo(x + 13, y - 58); c.lineTo(x + 13, y - 15); c.lineTo(x + 29, y); c.fill();
-    c.fillStyle = p.back; c.beginPath(); c.moveTo(x - 29, y); c.lineTo(x - 13, y - 15); c.lineTo(x + 13, y - 15); c.lineTo(x + 29, y); c.fill();
-    c.fillStyle = fade(c, 0, y - 58, 0, y - 15, ...far); c.fillRect(x - 13, y - 58, 26, 43);
-    c.globalAlpha = 0.45; c.beginPath(); c.moveTo(x - 13, y - 15); c.lineTo(x + 13, y - 15); c.lineTo(x + 24, y); c.lineTo(x - 24, y); c.fill(); c.globalAlpha = 1;
-    c.strokeStyle = p.solid; c.lineWidth = 1.5; for (const k of [0.33, 0.66]) { const q = 29 - 16 * k; line(c, x - q, y - 75 + 17 * k, x - q, y - 15 * k); line(c, x + q, y - 75 + 17 * k, x + q, y - 15 * k); }
-    c.fillStyle = '#8fe6ff'; c.strokeStyle = p.solid; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 97); c.lineTo(x + 8, y - 89); c.lineTo(x, y - 81); c.lineTo(x - 8, y - 89); c.closePath(); c.stroke(); c.fill();
   }
 
   // Deeper inside there is no view and less light: walls are solid and only the doors glow.
