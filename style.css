@@ -109,3 +109,6 @@ kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background
 @media(orientation:landscape) and (max-height:520px) and (max-width:740px){.si label{display:none}}
 h1{-webkit-user-select:none;user-select:none}
 .levels span{overflow-wrap:anywhere;hyphens:auto}
+/* Messages sit below the maps, not on top of them. */
+@media(max-width:620px){#toast{top:78px}}
+@media(orientation:landscape) and (max-height:520px){#toast{top:70px}}

@@ -52,7 +52,7 @@ Touch buttons appear on phones and tablets.
 
 ## Depth and the map
 
-In level 7 and the full heist the building has two corridors on every floor. Doors with a blue diamond lead from the front corridor to the one deeper inside, which has its own stairs, lifts, drones and rooms. The map in the corner shows both corridors, every floor, and where you are.
+In level 7 and the full heist the building has two corridors on every floor. Doors with a blue diamond lead from the front corridor to the one deeper inside, which has its own stairs, lifts, drones and rooms. Two maps sit at the top: the floor map shows the floor you are on from wall to wall, with a lane for each corridor, and the building map shows which floor you are on and where you need to go.
 
 ## How the AI works
 
