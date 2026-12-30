@@ -41,7 +41,7 @@ test('predictable choices help the AI and surprises hurt it', () => {
   assert.ok(insight(o, [0.8, 0.1, 0.1], 1) < 0);
 });
 
-const { LEVELS } = require('../src/levels.js');
+const { LATE } = require('../src/late-levels.js'), { FINAL } = require('../src/final-levels.js'), LEVELS = [...require('../src/levels.js').LEVELS, ...LATE, ...FINAL];
 test('levels keep their fixed ground-floor exits', () => {
   for (const l of LEVELS) for (let i = 0; i < 300; i++) {
     const w = World.build(Math.random, l.exits);
@@ -107,7 +107,6 @@ test('every level has a time of day that exists', () => {
   globalThis.World = World; require('../src/art.js');
   const shape = Object.keys(globalThis.Art.TIMES.dusk).sort();
   for (const [name, t] of Object.entries(globalThis.Art.TIMES)) for (const k of shape) assert.ok(t[k], name + ' ' + k);
-  assert.equal(new Set(LEVELS.map(l => l.time)).size, LEVELS.length);
   for (const l of LEVELS) assert.ok(globalThis.Art.TIMES[l.time], l.name);
 });
 
@@ -123,4 +122,14 @@ test('the score stays in D minor, answers itself in reflection and gets busier w
   };
   assert.ok(count(0) < count(0.5) && count(0.5) < count(1));
   for (const call of Music.CALLS) assert.deepEqual(Music.mirror(Music.mirror(call)).map(n => n[1]), call.map(n => n[1]));
+});
+
+test('later levels are numbered in order and can be played', () => {
+  LEVELS.forEach((l, i) => assert.equal(l.id, i + 1));
+  for (const l of [...LATE, ...FINAL]) {
+    assert.ok(l.name && l.goal && l.how && l.bonus && l.win, l.name);
+    assert.ok(l.rules || l.choices, l.name);
+    if (l.drones) assert.equal(l.at.length, l.drones, l.name);
+    if (l.rules) assert.ok(l.rules.goal && (l.rules.exit || l.rules.floor), l.name);
+  }
 });

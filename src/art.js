@@ -34,6 +34,15 @@
       hills: ['#2c3a72', '#202c5c', '#141c42'], windows: '#ffd36e', lit: 2, wall: ['rgba(18,26,66,.6)', 'rgba(98,116,186,.55)'], back: '#3b4a88', solid: '#090d24', line: '#28336a', rim: '#aebcf4', glow: ['#ffe9a4', '#f2a052'], mist: ['#2f3c74', '#29356a'], ui: ['#34427e', '#121a40']
     }
   };
+  // Later levels: weather and stranger light, built on the hours above.
+  Object.assign(TIMES, {
+    frost: { ...TIMES.morning, sky: [[0, '#a8c4e4'], [0.45, '#dbe8f6'], [0.75, '#fbf0f0'], [1, '#a9bdd8']], sunAt: [0.3, 0.3], haze: '#e4ecf6', hills: ['#c3d3e8', '#93abcb', '#5d779f'], wall: ['rgba(52,78,122,.55)', 'rgba(236,242,252,.6)'], back: '#7690b6', solid: '#17264a', line: '#3f5888', rim: '#ffffff', mist: ['#7f98bd', '#758eb4'], ui: ['#48659a', '#1d3260'] },
+    storm: { ...TIMES.night, sky: [[0, '#1d2a30'], [0.5, '#3d5258'], [0.85, '#7d8a80'], [1, '#39494c']], sun: '#dfe8dc', sunAt: [0.6, 0.18], moon: false, stars: 0, haze: '#64767a', hills: ['#566a6c', '#3c5054', '#25363b'], wall: ['rgba(22,38,44,.65)', 'rgba(142,160,150,.5)'], back: '#4c6468', solid: '#0d191d', line: '#30474c', rim: '#cfe0d4', mist: ['#445a5e', '#3d5357'], ui: ['#3d5a60', '#152a30'] },
+    mirror: { ...TIMES.twilight, sky: [[0, '#2c0b1f'], [0.45, '#7a2340'], [0.75, '#d9566a'], [1, '#5c1b34']], sun: '#ffd0cc', sunAt: [0.5, 0.45], stars: 0, haze: '#a83a55', hills: ['#8e2f49', '#661f3a', '#43122a'], wall: ['rgba(66,14,38,.65)', 'rgba(232,106,122,.5)'], back: '#7d2a46', solid: '#210714', line: '#571a34', rim: '#ffc0bd', mist: ['#6f2440', '#651f3a'], ui: ['#74284a', '#330d24'] },
+    aurora: { ...TIMES.night, sky: [[0, '#0a1a34'], [0.35, '#14685f'], [0.6, '#5fd3a0'], [1, '#1d3a5c']], sunAt: [0.8, 0.16], haze: '#2f8a80', hills: ['#2a6f74', '#1c4c5c', '#122f44'], wall: ['rgba(12,38,56,.62)', 'rgba(110,206,176,.45)'], back: '#2f6b74', solid: '#071824', line: '#1f4a58', rim: '#baf5dc', mist: ['#25575f', '#204f58'], ui: ['#2a6a70', '#0d2c3c'] },
+    ember: { ...TIMES.golden, sky: [[0, '#1c0a1c'], [0.4, '#5c1730'], [0.72, '#e0552f'], [1, '#3c0f1e']], sun: '#ffd24a', sunAt: [0.5, 0.6], haze: '#a8362c', hills: ['#8c2c30', '#5f1b2a', '#36101f'], wall: ['rgba(48,12,28,.65)', 'rgba(255,140,74,.5)'], back: '#7c2a30', solid: '#18060f', line: '#4c1722', rim: '#ffcf9a', mist: ['#6a2430', '#601f2c'], ui: ['#7c2f34', '#300f1c'] }
+  });
+  TIMES.eclipse = { ...TIMES.twilight, sky: [[0, '#07030f'], [0.4, '#2b0a2e'], [0.75, '#a02148'], [1, '#22081c']], sun: '#ff5a4a', sunAt: [0.5, 0.35], stars: 110, haze: '#6e1a3a', hills: ['#54173a', '#380f2c', '#1e0819'], windows: '#ff8b91', wall: ['rgba(30,8,28,.7)', 'rgba(206,74,104,.5)'], back: '#5c1b3c', solid: '#10040d', line: '#3a1028', rim: '#ffb0b4', mist: ['#4a1530', '#42122b'], ui: ['#6a1a3a', '#1c0716'] };
   for (const k in TIMES) Object.assign(TIMES[k], { hot: '#ffe14a', dim: TIMES[k].back });
   const DREAM = {
     sky: [[0, '#8e2f49'], [1, '#2c0b1f']], sun: '#ff9a8a', haze: '#7a2740', hills: ['#6d2440', '#561b36', '#41142c'], windows: '#ff8b91',

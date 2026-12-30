@@ -46,6 +46,7 @@ label.pick input{position:absolute;opacity:0;inset:0}
 .roles b,.levels b{display:block;font-size:16px}
 input:checked+*{box-shadow:0 0 0 3px var(--sun)}
 .levels span{padding:8px}
+.levels .more{background:none;opacity:.75;box-shadow:inset 0 0 0 1px #ffffff33}
 input:disabled+span{opacity:.55;cursor:default}
 #start{position:sticky;bottom:0;width:100%;box-shadow:0 0 0 8px var(--deep)}
 .keys,#memory{font-size:14px;margin:14px 0 0}
@@ -81,3 +82,27 @@ kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background
 #cText:focus{outline:3px solid var(--sun);outline-offset:1px}
 #cReply{min-height:24px;margin:10px 0;color:#ffb0b4}
 .row{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Buttons in a message are always in view, however long the text is. */
+#dBtns{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:10px 24px 24px;background:var(--deep)}
+
+/* A phone held sideways: one row at the top, buttons over the game under the thumbs, messages in two columns. */
+@media(orientation:landscape) and (max-height:520px){
+  #app{position:relative}
+  #hud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);min-height:44px;gap:10px;padding:4px 12px}
+  #goal{grid-column:2;grid-row:1;order:0;font-size:17px;max-width:44vw}
+  .si{flex-wrap:nowrap;gap:6px}.si label{font-size:12px}.si progress{height:9px}.si b{font-size:13px}
+  .stats button{min-height:36px}
+  #pad{position:absolute;left:0;right:0;bottom:0;background:none;pointer-events:none;padding:8px 10px}
+  #pad button{flex:0 0 clamp(50px,8.6vw,72px);min-height:52px;font-size:14px;pointer-events:auto;background:#2c0b1fb8;box-shadow:inset 0 0 0 1.5px #ffffff4d}
+  #pad .now{background:var(--sun)}
+  #pad [data-k=right]{margin-right:auto}
+  #stage:has(.mid:not([hidden])) ~ #pad{display:none}
+  .mid{width:min(780px,calc(100% - 24px));max-height:calc(100% - 12px);padding:16px 18px}
+  #dialog{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:0 20px;align-content:start}
+  #dialog>*{grid-column:1}
+  #dialog h2{font-size:26px}#dialog p{margin-bottom:8px;font-size:15px;line-height:1.38}
+  #dList{margin-bottom:0;gap:4px;font-size:15px}
+  #dBtns{grid-column:2;grid-row:1/span 3;align-self:start;top:0;bottom:auto;margin:0;padding:0}
+  #dBtns button{font-size:16px;padding:10px 12px}
+}

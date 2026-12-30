@@ -6,7 +6,7 @@
 
 A 2D browser stealth game: humans against an AI on its way to superintelligence.
 
-Choose an avatar, break into the data center, shut down three systems and reach the core. The building stands against a landscape whose light changes from dawn in level 1 to night in level 7. The red reflection in the water below mirrors the floor you are on and shows what the AI expects: a ghost of you, walking to the exit it thinks you will take. The ghost also walks beside you in the building. Floors stay dark until you first reach them. If the ghost gets there first, that exit is sealed.
+Choose an avatar, break into the data center, shut down three systems and reach the core. The building stands against a landscape whose light changes from dawn in level 1 to night in level 7, and into stranger weather after that. The red reflection in the water below mirrors the floor you are on and shows what the AI expects: a ghost of you, walking to the exit it thinks you will take. The ghost also walks beside you in the building. Floors stay dark until you first reach them. If the ghost gets there first, that exit is sealed.
 
 The title nods to [AI 2027](https://ai-2027.com), a scenario about AI overtaking humans. This game is fiction and is not affiliated with its authors.
 
@@ -19,6 +19,19 @@ The title nods to [AI 2027](https://ai-2027.com), a scenario about AI overtaking
 5. **Body double**: swap jackets and steal the keycard while it follows the cleaner.
 6. **Coin toss**: make eight choices and let it guess no more than two.
 7. **The last prompt**: find three leads, work out the shutdown prompt and type it in.
+8. **Second guess**: it knows you dodge the ghost, so fake a dodge.
+9. **Poisoned lesson**: record a false routine and leave on the other side.
+10. **Hall of mirrors**: follow your own ghost with left and right swapped, then betray it.
+11. **Do not blink**: never move while the eye is open.
+12. **Echoes**: cross the floor without touching your earlier selves.
+13. **High water**: climb before the reflection drowns you.
+14. **In character**: walk the cleaner's round from memory.
+15. **Pied piper**: lure five blind drones together and fire the EMP.
+16. **It remembers**: the AI has learned from every level so far.
+17. **The core**: surprise it four times in a row.
+18. **Which one is you?**: find yourself in a room full of copies.
+19. **Last backup**: stop the AI from copying itself out of the building.
+20. **Superintelligence**: the boss. It learns how you dodge. Win, and choose an ending.
 
 Finishing a level unlocks the next. The full heist is always open.
 
@@ -50,10 +63,12 @@ The score is original and written in code, with no sound files. A tune in D mino
 - `src/model.js`: the learning AI
 - `src/world.js`: random building layouts
 - `src/levels.js`: levels 1 to 7
+- `src/late-levels.js`: levels 8 to 17, each with its own rules
+- `src/final-levels.js`: levels 18 to 20 and the boss
 - `src/prompts.js`: the words and riddles for level 7
 - `src/art.js`: all drawing
 - `src/music.js`: the score, played live by the browser
 - `src/game.js`: rules, controls and screens
-- `levels.html`: design for the first eleven levels (1 to 7 are in the game)
+- `levels.html`: early design sketches for the first levels
 
 Run the tests with `node --test`.
