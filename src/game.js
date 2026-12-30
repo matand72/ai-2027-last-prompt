@@ -12,7 +12,7 @@
     { id: 'journalist', name: 'Journalist', text: 'Has contacts inside: five bluffs, not three', bluffs: 5 },
     { id: 'climber', name: 'Climber', text: 'Runs faster and climbs in half the time', speed: 1.12, climb: 2 }
   ];
-  const TRAVEL = { stairs: 1, lift: 0.5, vent: 1.5, door: 0.45 };
+  const TRAVEL = { stairs: 1, lift: 0.5, vent: 1.5, door: 0.6 };
   const NAMES = { stairs: 'Stairs', lift: 'Lift', vent: 'Vent', door: 'Door' };
 
   // ---------- saved between visits (this browser only) ----------
@@ -114,9 +114,9 @@
   }
   const inSlice = s => (s.z || 0) === g.z; // is this station in the corridor the player is in?
   function cross() {
-    const me = spot(); if (!calm) { const img = sheet(view.w, view.h, x => x.drawImage(canvas, 0, 0)); g.zoom = { img, t: 0, into: !g.z, x: (me.x - view.cam) * view.s, y: (me.y - 40 - view.shown) * view.s }; }
+    if (!calm) g.zoom = { t: 0, into: !g.z };
     g.z = 1 - g.z; Object.assign(g, g.slices[g.z]); g.known[g.p.floor] ??= 9; layers = null;
-    beep(g.z ? 300 : 200, 0.35, 'triangle', g.z ? 150 : 420);
+    beep(g.z ? 420 : 110, 0.8, 'sine', g.z ? 70 : 380); [0.12, 0.3, 0.48].forEach((t, i) => setTimeout(beep, t * 1000, 170 - i * 18, 0.07, 'triangle', 90)); // a rush of air and three steps
   }
 
   const target = () => g.world.stations[g.step]; // undefined in most levels
@@ -233,7 +233,8 @@
     g.probs = g.brain.predict(g.options, g.from, W);
     if (g.level && g.level.power) { const s = g.probs.map(v => v ** 3), z = s.reduce((a, b) => a + b, 0); g.probs = g.base = s.map(v => v / z); }
     g.sure = Math.max(...g.probs); g.certain = !!(g.level && g.level.sure && g.sure >= g.level.sure); g.guarded = g.certain && g.sure > g.level.verySure;
-    send(g.probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).map(a => a[1]));
+    // It does not race for the door you are standing in, or it would seal it behind you every time.
+    send(g.probs.map((p, i) => [p, i]).filter(([, i]) => g.options[i].type !== 'door' || Math.abs(g.options[i].x - g.p.x) > 40).sort((a, b) => b[0] - a[0]).map(a => a[1]));
   }
   // At high SI the AI covers two exits, but never all the ways up or down.
   function send(order) {
@@ -681,7 +682,6 @@
     view.cam = want - side;
     // rise: how far the building has sunk, so that the roof is in view from the top floor.
     const hidden = Math.max(0, view.top - floorY(shape().floors) + 34), rise = mode === 'menu' ? 0 : hidden * clamp((floorY(0) - spot().y) / (floorY(0) - floorY(FLOORS - 1)), 0, 1);
-    view.shown = view.top - rise;
     const top = view.top - rise, seam = (SEAM - view.top) * view.s, c = ctx, S = view.s, now = calm ? 0 : t, me = spot(), goal = target();
     const ox = -view.cam * S + (g.shake ? Math.sin(t * 70) * 6 * g.shake * S : 0), form = shape();
     // Landscape: far layers move less than near ones, which gives the depth.
@@ -836,11 +836,41 @@
     if (g.z && mode !== 'menu') { // pillars of the front wall pass close to the camera
       c.fillStyle = '#05020a'; c.globalAlpha = 0.5; for (let x = -200; x < W + 400; x += 420) { const at = (x - view.cam * 1.5 + 200) * S; if (at > -60 * S && at < view.w) { c.fillRect(at, (floorY(g.p.floor + 1) - top) * S, 26 * S, (World.FLOOR_H + 6) * S); } } c.globalAlpha = 1;
     }
+    if (g.zoom || g.p.climb && g.p.climb.e.door && !calm) through(c, (me.x - view.cam) * S, (me.y - 40 - top) * S);
     if (mode !== 'menu') drawMap(c, rules);
-    if (g.zoom) { // the camera goes through the door
-      const q = g.zoom, k = q.t / 0.55, e = k * k * (3 - 2 * k), s = q.into ? 1 + 2.2 * e : 1 - 0.45 * e; c.save(); c.beginPath(); c.rect(0, 0, view.w, view.h); c.clip(); c.globalAlpha = 1 - e; c.translate(q.x, q.y); c.scale(s, s); c.drawImage(q.img, -q.x, -q.y); c.restore();
-    }
     if (g.old) { const left = 1 - (t - g.old.from) / 1.5; if (left > 0) { c.globalAlpha = left; c.drawImage(g.old, 0, 0); c.globalAlpha = 1; } else g.old = null; }
+  }
+
+  // ---------- going through a door ----------
+  // Three beats: the camera pushes towards the door, flies through the tunnel in the wall,
+  // and the next corridor opens up around you. Coming back out plays it in reverse.
+  const TUNNEL = 0.42, REVEAL = 0.5;
+  const ease = k => k * k * (3 - 2 * k);
+  function through(c, x, y) {
+    const w = view.w, h = view.h, q = g.zoom, u = view.d, S = view.s;
+    const push = (s, a) => { c.save(); c.translate(x, y); c.scale(s, s); c.globalAlpha = a; c.drawImage(canvas, -x, -y); c.restore(); };
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (!q) { // towards the door: closer and darker, with speed lines
+      const k = g.p.climb.t / g.p.climb.len, e = k * k; push(1 + 2.4 * e, 1);
+      const v = c.createRadialGradient(x, y, 20 * u, x, y, Math.max(w, h) * (1.05 - 0.75 * e)); v.addColorStop(0, '#07030f00'); v.addColorStop(1, '#07030f'); c.globalAlpha = Math.min(1, e * 1.5); c.fillStyle = v; c.fillRect(0, 0, w, h);
+    } else if (q.t < TUNNEL) {
+      const k = q.t / TUNNEL, cx = x + (w / 2 - x) * 0.5 * k, cy = y + (h / 2 - y) * 0.5 * k, far = Math.hypot(w, h), light = q.into ? '#ffd9a0' : '#bff4ff', wall = q.into ? ['#2a1a3f', '#170d26'] : ['#23405a', '#122433'];
+      c.fillStyle = '#07030f'; c.fillRect(0, 0, w, h);
+      // Frames of the tunnel rush past, or away from, the camera.
+      const run = (q.into ? k : 1 - k) * 5, frames = [];
+      for (let i = 0; i < 9; i++) { const d = i + 1 - run % 1, z = 1 / (d * 0.55); frames.push([z, i + Math.floor(run)]); }
+      for (const [z, n] of frames) { const fw = far * 0.34 * z, fh = far * 0.4 * z; c.fillStyle = wall[n % 2]; c.fillRect(cx - fw, cy - fh, 2 * fw, 2 * fh); c.strokeStyle = light; c.globalAlpha = 0.22 + 0.5 * Math.min(1, z * 0.6); c.lineWidth = 3 * u * z; c.strokeRect(cx - fw, cy - fh, 2 * fw, 2 * fh); c.fillStyle = light; c.globalAlpha *= 0.8; c.fillRect(cx - fw * 0.3, cy - fh, fw * 0.6, 3.5 * u * z); c.globalAlpha = 1; }
+      // The light at the end grows until it fills the view.
+      const r = far * (0.05 + 0.6 * k * k * k), v = c.createRadialGradient(cx, cy, 0, cx, cy, r); v.addColorStop(0, light); v.addColorStop(0.45, light + 'cc'); v.addColorStop(1, light + '00'); c.fillStyle = v; c.fillRect(0, 0, w, h);
+      // You, a dark figure against the light.
+      const m = S * (q.into ? 2.6 - 1.3 * k : 1.3 + 1.3 * k); c.save(); c.translate(cx, cy + 40 * m * 0.8); c.scale(m, m); c.globalAlpha = 1 - k * k * k; Art.person(c, { ...g.look, skin: '#120818', hair: '#120818' }, '#120818', { t: q.t * 1.3, moving: true, dir: g.p.dir }); c.restore();
+    } else { // the corridor opens up from the shape of the door
+      const k = Math.min(1, (q.t - TUNNEL) / REVEAL), e = ease(k), light = q.into ? '#ffd9a0' : '#bff4ff'; push(q.into ? 1.7 - 0.7 * e : 1 + 0.9 * (1 - e), 1);
+      const dw = (34 * S + w * 1.1 * e * e), dh = (44 * S + h * 1.1 * e * e);
+      c.fillStyle = '#07030f'; c.beginPath(); c.rect(0, 0, w, h); c.rect(x - dw, y - dh, 2 * dw, 2 * dh); c.fill('evenodd');
+      c.strokeStyle = light; c.lineWidth = 5 * u * (1 - e) + u; c.globalAlpha = 1 - e; c.strokeRect(x - dw, y - dh, 2 * dw, 2 * dh); c.fillStyle = light; c.globalAlpha = (1 - k) ** 3; c.fillRect(0, 0, w, h);
+    }
+    c.restore();
   }
 
   // The map, in the top right corner. Each floor is a row. Where the building has depth, a row has two
@@ -881,7 +911,7 @@
       : l.id === 5 ? (g.card ? 'Get back to the front door' : g.disguise ? 'Take the keycard upstairs' : 'Swap jackets with the cleaner') + (g.clock < l.shift ? `. Shift ends in ${Math.ceil(l.shift - g.clock)}` : '')
       : l.id === 7 ? (g.step < 3 ? `Find the leads: ${g.world.stations.filter(s => s.done).length} of 3 screens read` : 'Type the prompt at the console by the entrance')
       : l.choices ? `Choice ${Math.min(l.choices, g.score.length + 1)} of ${l.choices}. It guessed ${g.hits}, limit ${l.allowed}` : l.id === 3 ? g.teach ? 'Trick the red ghost into going the wrong way' : `Times you fooled it: ${g.fooled} of ${l.rounds}`
-      : g.certain ? g.guarded ? `It is ${Math.round(g.sure * 100)}% sure, so it locks your door. Leave by another` : `It is ${Math.round(g.sure * 100)}% sure. Leave by another exit, or repeat for the bonus` : `Use the same exit every time: ${Math.floor(g.sure * 100)}% sure, needs 70%`) : `${s.verb}: ${d ? Math.abs(d) + (Math.abs(d) > 1 ? ' floors ' : ' floor ') + (d > 0 ? 'up' : 'down') : 'this floor'}${inSlice(s) ? '' : g.z ? ', front corridor' : ', deeper inside'}`;
+      : g.certain ? g.guarded ? `It is ${Math.round(g.sure * 100)}% sure, so it locks your door. Leave by another` : `It is ${Math.round(g.sure * 100)}% sure. Leave by another exit, or repeat for the bonus` : `Use the same exit every time: ${Math.floor(g.sure * 100)}% sure, needs 70%`) : `${s.verb}: ${d ? Math.abs(d) + (Math.abs(d) > 1 ? ' floors ' : ' floor ') + (d > 0 ? 'up' : 'down') : 'this floor'}${inSlice(s) ? '' : g.z ? ', front' : ', deeper in'}`;
     if ($('goal').textContent !== text) $('goal').textContent = text;
   }
 
@@ -913,9 +943,9 @@
   requestAnimationFrame(function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (g.burst && (g.burst.t += dt) > 0.7) g.burst = null;
-    if (g.zoom && (g.zoom.t += dt) > 0.55) g.zoom = null;
+    if (g.zoom && mode === 'play' && (g.zoom.t += dt) > TUNNEL + REVEAL) g.zoom = null;
     if (g.slow) g.slow = Math.max(0, g.slow - dt);
-    if (mode === 'play') update(g.slow ? dt * 0.3 : dt);
+    if (mode === 'play' && !g.zoom) update(g.slow ? dt * 0.3 : dt);
     mood(); hud(); draw(now / 1000); requestAnimationFrame(frame);
   });
   // For tests and the browser console.

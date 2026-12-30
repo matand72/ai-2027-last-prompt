@@ -13,7 +13,7 @@ button:focus-visible,.pick input:focus-visible+*{outline:3px solid var(--sun);ou
 .go{background:var(--sun);color:#1a1500;font-size:19px;padding:0 26px;min-height:50px}
 .go:hover{background:#fff}
 
-#hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);min-height:60px;gap:16px;align-items:center;padding:8px 16px;background:var(--deep)}
+#hud{display:grid;grid-template-columns:minmax(120px,1fr) auto minmax(max-content,1fr);min-height:60px;gap:16px;align-items:center;padding:8px 16px;background:var(--deep)}
 .si{display:flex;align-items:center;gap:10px}
 .si progress{flex:1;max-width:240px;height:12px;appearance:none;border:0;border-radius:6px;overflow:hidden;background:#ffffff2b}
 .si progress::-webkit-progress-bar{background:#ffffff2b}
