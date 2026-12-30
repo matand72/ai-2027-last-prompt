@@ -156,3 +156,15 @@ test('the back corridor always connects, and nothing in it overlaps', () => {
     deep.forEach(k => assert.equal(w.stations[k].z, 1));
   }
 });
+
+test('long floors: two far-apart switches for each system, one in each corridor', () => {
+  for (let i = 0; i < 300; i++) {
+    const w = World.build(Math.random, null, World.WIDE), back = World.deepen(w, World.FLOORS, [1, 3, 5, 6], Math.random, World.WIDE); assert.ok(back);
+    assert.deepEqual(w.stations.map(s => s.id), ['cooling', 'cooling', 'power', 'power', 'data', 'data', 'core']);
+    for (const k of [0, 2, 4]) { const [a, b] = [w.stations[k], w.stations[k + 1]]; assert.equal(a.floor, b.floor); assert.ok(Math.abs(a.x - b.x) >= 900); assert.equal((a.z || 0) + (b.z || 0), 1); }
+    [w, back].forEach((s, z) => { for (let f = 0; f < World.FLOORS; f++) {
+      const xs = [...s.exits.filter(e => e.low === f || e.low === f - 1), ...s.passages.filter(d => d.floor === f), ...s.lockers.filter(l => l.floor === f), ...s.stations.filter(q => (q.z || 0) === z && q.floor === f)].map(o => o.x);
+      assert.ok(xs.every(x => x >= 150 && x <= World.WIDE - 150)); assert.equal(new Set(xs).size, xs.length);
+    } });
+  }
+});
