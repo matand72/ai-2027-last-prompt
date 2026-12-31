@@ -88,3 +88,12 @@ The score is original and written in code, with no sound files. A tune in D mino
 - `levels.html`: early design sketches for the first levels
 
 Run the tests with `node --test`.
+
+## License
+
+Copyright 2026 matand72. You may play, read, learn from, change and share the game, but not for commercial purposes: no selling it or versions of it.
+
+- The game, including the graphics and music, which are written in code: [PolyForm Noncommercial 1.0.0](LICENSE.md). Pass on [NOTICE.txt](NOTICE.txt) with any copy.
+- The images in `promo/` (the `.png` files): [CC BY-NC-SA 4.0](promo/LICENSE.txt).
+
+The Barlow fonts load from Google Fonts and have their own license. For commercial use, ask first by opening an issue.
