@@ -712,7 +712,7 @@
     if (l && low && l.sky) view.s = view.h / tall;
     view.width = wide(); view.top = SEAM + STRIP - view.h / view.s;
   }
-  const shape = () => ({ width: view.width, floors: mode === 'menu' || !g.level ? FLOORS : g.level.floors || 1 });
+  const shape = () => ({ width: view.width, z: g.z ? 1 : 0, first: mode !== 'menu' && g.level && (g.level.floors || 1) === 1 ? g.level.id : 0, floors: mode === 'menu' || !g.level ? FLOORS : g.level.floors || 1 });
   const sheet = (w, h, paint) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); paint(c.getContext('2d'), c.width, c.height); return c; };
   function makeLayers() {
     const time = timeNow(); real = g.z ? Art.inner(TIMES[time]) : TIMES[time]; fit();
